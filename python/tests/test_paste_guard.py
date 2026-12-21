@@ -36,7 +36,7 @@ class PasteGuardPython(unittest.TestCase):
             "return {spans:s.map(x=>[x.type,x.value,x.start,x.end]),masked:PG.mask(t,s).text}})))"
         )
         js = json.loads(subprocess.run(["node", "-e", script], cwd=REPO, input=json.dumps([CASES, TERMS, ENTITIES]),
-                                       check=True, capture_output=True, text=True).stdout)
+                                       check=True, capture_output=True, text=True, encoding="utf-8").stdout)
         terms = pg.parse_terms(TERMS)
         for case, want in zip(CASES, js):
             with self.subTest(case=case[:40]):
