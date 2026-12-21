@@ -18,7 +18,7 @@ jobs:
       - name: Python tests (including parity with the extension)
         working-directory: python
         run: python -m unittest discover -s tests -v
-      - name: Extension download is up to date
+      - name: Extension download matches the source
         run: |
-          npm run -s zip
-          git diff --quiet --exit-code -- paste-guard-extension.zip || (echo "Run npm run zip and commit the result" && exit 1)
+          mkdir -p /tmp/zipcheck && unzip -q paste-guard-extension.zip -d /tmp/zipcheck
+          diff -r extension /tmp/zipcheck/extension || (echo "Run npm run zip and commit the result" && exit 1)
