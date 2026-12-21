@@ -76,3 +76,19 @@ class PasteGuardPython(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class App(unittest.TestCase):
+    def test_drag_and_drop_flows(self):
+        import os
+        import app
+        os.environ["NO_PAUSE"] = os.environ["NO_OPEN"] = "1"
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "always-hide.txt").write_text("Acme Health = CLIENT\n")
+            (d / "notes.txt").write_text("Acme Health: email ops@acmehealth.com\n")
+            self.assertEqual(app.main([str(d / "notes.txt")]), 0)
+            self.assertEqual((d / "notes.masked.txt").read_text(), "[CLIENT_1]: email [EMAIL_1]\n")
+            (d / "reply.txt").write_text("Write to [EMAIL_1] at [CLIENT_1].")
+            self.assertEqual(app.main([str(d / "reply.txt"), str(d / "notes.map.json")]), 0)
+            self.assertEqual((d / "reply.restored.txt").read_text(), "Write to ops@acmehealth.com at Acme Health.")

@@ -1,0 +1,50 @@
+name: Windows app
+on:
+  push:
+    branches: [main]
+    paths: ["python/**", ".github/workflows/windows-app.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests on Windows
+        working-directory: python
+        run: python -m unittest discover -s tests -v
+      - name: Build
+        working-directory: python
+        run: |
+          pip install pyinstaller
+          pyinstaller --onefile --console --name "Paste Guard Scrubber" app.py
+      - name: Try it on Windows
+        working-directory: python
+        env:
+          NO_PAUSE: "1"
+          NO_OPEN: "1"
+        run: |
+          Set-Content always-hide.txt "Acme Health = CLIENT"
+          Set-Content notes.txt "Acme Health: email ops@acmehealth.com"
+          & ".\dist\Paste Guard Scrubber.exe" notes.txt
+          $masked = Get-Content notes.masked.txt -Raw
+          Write-Output $masked
+          if ($masked -notmatch "\[CLIENT_1\]: email \[EMAIL_1\]") { exit 1 }
+          exit 0
+      - name: Publish the download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-app
+          name: Windows app
+          body: |
+            **Paste Guard file scrubber for Windows.** No install and no Python needed.
+            Drag a .txt, .md or .csv file onto `Paste Guard Scrubber.exe` to get a masked copy with placeholders, plus a `.map.json` file that holds the real values. Keep that file private.
+            To put the real values back into an AI's reply, save the reply as a text file and drag it onto the app together with the `.map.json`.
+            Put your always-hide list in `always-hide.txt` next to your file, one entry per line, like `Acme Health = CLIENT`.
+            Windows may warn about an unrecognized app the first time. Click "More info", then "Run anyway". The app is built from this repository's code by GitHub Actions.
+          files: python/dist/Paste Guard Scrubber.exe
+          make_latest: true

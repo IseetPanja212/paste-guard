@@ -23,6 +23,10 @@ People paste real work into AI chat tools every day: client emails, meeting note
 - **Keeps placeholders consistent.** The same value gets the same placeholder for the whole session, so the AI can still follow who is who.
 - **Shows you real values.** Placeholders in the AI's reply are swapped back on your screen. Only the text changes, never the page structure, so the chat site keeps working. The popup also has a box that restores any text you copy out.
 
+## Scrubbing files on Windows
+
+[Download Paste Guard Scrubber.exe](https://github.com/IseetPanja212/paste-guard/releases/latest/download/Paste.Guard.Scrubber.exe). Drag a .txt, .md or .csv file onto it to get a masked copy and a placeholder map. Later, drag the AI's reply together with that map onto it to get the real values back. Put your always-hide list in `always-hide.txt` next to your file. You don't need to install anything.
+
 ## Scrubbing files with Python
 
 Sometimes the thing you want to share is a file, not a paste: a CSV export, meeting notes, a log. `python/paste_guard.py` uses the same rules and placeholders as the extension, with no dependencies.
