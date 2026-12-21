@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<title>Paste Guard: hide client details before you paste into ChatGPT</title>
+<meta name="description" content="A free Chrome extension that hides names, emails, client details and API keys before you paste into ChatGPT, Claude or Gemini, then shows you the real values in the reply.">
+<meta property="og:title" content="Paste Guard">
+<meta property="og:description" content="Hide client details before you paste into ChatGPT, Claude or Gemini. The AI sees placeholders, you see the real values.">
+<meta property="og:url" content="https://iseetpanja212.github.io/paste-guard/">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="stylesheet" href="css/site.css">
+<script src="extension/lib/detect.js"></script>
+<script type="module" src="js/demo.js"></script>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="brand"><img src="extension/icons/icon128.png" alt="" width="44" height="44"><span>Paste Guard</span></div>
+    <h1>Use ChatGPT on real work without handing it your client's details.</h1>
+    <p>A free Chrome extension. When you paste into ChatGPT, Claude or Gemini, it swaps names, emails, phone numbers, keys and anything on your own list for placeholders like <code>[CLIENT_1]</code>. The AI never sees the real values. You still do, right in the reply.</p>
+    <div class="cta">
+      <a class="btn" href="paste-guard-extension.zip" download>Download the extension</a>
+      <a class="btn ghost" href="#try">Try it below</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="try" class="demo">
+    <h2>Try it here</h2>
+    <p class="sub">This runs the same detection code as the extension, right in this page. Change the text and watch what the AI would get.</p>
+    <div class="cols">
+      <div class="card">
+        <label for="input">What you paste</label>
+        <textarea id="input" rows="9" spellcheck="false"></textarea>
+        <label for="terms">Your always-hide list <span class="hint">one per line, add = LABEL to name it</span></label>
+        <textarea id="terms" rows="3" spellcheck="false"></textarea>
+        <details id="model-box">
+          <summary>Also find names with your local model (LM Studio or Ollama)</summary>
+          <p class="hint">Pattern rules can't tell a name from any other word. A model running on your own computer can. Nothing leaves your machine.</p>
+          <div class="row">
+            <select id="preset" aria-label="App"><option value="http://localhost:1234/v1">LM Studio</option><option value="http://localhost:11434/v1">Ollama</option></select>
+            <select id="model" aria-label="Model" disabled><option>Connect first</option></select>
+            <button id="connect" class="btn small ghost">Connect</button>
+            <button id="find" class="btn small" disabled>Find names</button>
+          </div>
+          <p id="model-msg" class="hint" aria-live="polite"></p>
+        </details>
+      </div>
+      <div class="card">
+        <span class="label">What the AI sees</span>
+        <div id="masked" class="out" aria-live="polite"></div>
+        <span class="label">Hidden <span id="n" class="count">0</span></span>
+        <ul id="items" class="items"></ul>
+      </div>
+    </div>
+    <div class="card reply">
+      <span class="label">The AI replies with placeholders, and Paste Guard shows you the real values</span>
+      <div class="cols tight">
+        <div><span class="mini">The reply as written</span><div id="reply-raw" class="out small"></div></div>
+        <div><span class="mini">What you see on the page</span><div id="reply-real" class="out small real"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="how">
+    <h2>How it works</h2>
+    <ol>
+      <li><b>You paste.</b> Paste Guard catches the paste before it lands in the chat box.</li>
+      <li><b>It finds what to hide.</b> Pattern rules catch emails, phone numbers, API keys, card numbers, Social Security numbers, IP addresses and street addresses. Your own list catches client names and project code names. Your local model, if you turn it on, catches people's names.</li>
+      <li><b>You check it.</b> A small panel shows each item and its placeholder. Untick anything you're happy to share, or switch to automatic mode.</li>
+      <li><b>The AI gets placeholders.</b> The same value always gets the same placeholder, so the AI can still reason about "[CLIENT_1]" across the whole chat.</li>
+      <li><b>You see real values.</b> Placeholders in the reply are swapped back on your screen only. There's also a box in the extension to restore any text you copy out.</li>
+    </ol>
+  </section>
+
+  <section class="cols">
+    <div class="card">
+      <h2>Install</h2>
+      <ol class="steps">
+        <li><a href="paste-guard-extension.zip" download>Download the extension</a> and unzip it.</li>
+        <li>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b> (top right).</li>
+        <li>Click <b>Load unpacked</b> and pick the unzipped <code>extension</code> folder.</li>
+        <li>Pin Paste Guard from the puzzle-piece menu, open it, and add your client names.</li>
+      </ol>
+      <p class="hint">Works on ChatGPT, Claude, Gemini, Copilot and Perplexity in Chrome, Edge and Brave.</p>
+      <p class="hint"><b>Local model setup.</b> LM Studio: start the server in the Developer tab. Ollama: set <code>OLLAMA_ORIGINS=chrome-extension://*</code> and restart it.</p>
+    </div>
+    <div class="card">
+      <h2>What it can and can't do</h2>
+      <ul class="plain">
+        <li>It only reads what you paste, and only on the chat sites listed. It has no access to your other tabs.</li>
+        <li>Nothing is sent anywhere except, if you turn it on, to the model on your own computer.</li>
+        <li>The placeholder map lives in Chrome's memory and is wiped when you close Chrome.</li>
+        <li>It catches pastes, not text you type by hand.</li>
+        <li>Pattern rules miss things, like a name with no model turned on. Treat it as a strong safety net, not a guarantee.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+<footer class="wrap foot">Built by <a href="https://www.linkedin.com/in/iseetpanja/">Iseet Panja</a>. Free and open source on <a href="https://github.com/IseetPanja212/paste-guard">GitHub</a>.</footer>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paste Guard</title>
+<link rel="stylesheet" href="popup.css">
+<script src="lib/detect.js"></script>
+<script src="popup.js" defer></script>
+</head>
+<body>
+<header>
+  <img src="icons/icon48.png" alt="" width="28" height="28">
+  <h1>Paste Guard</h1>
+  <label class="switch" title="Turn Paste Guard on or off"><input type="checkbox" id="enabled"><span></span></label>
+</header>
+
+<section>
+  <h2>When I paste into a chat</h2>
+  <label class="opt"><input type="radio" name="mode" value="review"> Show me what will be hidden first</label>
+  <label class="opt"><input type="radio" name="mode" value="auto"> Hide it automatically</label>
+  <label class="opt"><input type="checkbox" id="reveal"> Show me the real values in the chat</label>
+</section>
+
+<section>
+  <h2>Always hide these</h2>
+  <p class="fine">One per line. Add <code>= LABEL</code> to name the placeholder, like <code>Acme Health = CLIENT</code>.</p>
+  <textarea id="terms" rows="4" placeholder="Acme Health = CLIENT&#10;Project Falcon = CODENAME&#10;Priya Shah = PERSON"></textarea>
+</section>
+
+<section>
+  <h2>Detect automatically</h2>
+  <div id="rules" class="rules"></div>
+</section>
+
+<section>
+  <h2>Find names with my local model <span class="tag">optional</span></h2>
+  <p class="fine">Pattern rules can't spot names. If you run LM Studio or Ollama, your own model can. Text goes only to this computer.</p>
+  <div class="row">
+    <select id="preset"><option value="http://localhost:1234/v1">LM Studio</option><option value="http://localhost:11434/v1">Ollama</option></select>
+    <button id="connect">Connect</button>
+  </div>
+  <div class="row">
+    <select id="model" disabled><option>Connect first</option></select>
+    <label class="opt inline"><input type="checkbox" id="model-on" disabled> Use it</label>
+  </div>
+  <p id="model-msg" class="fine"></p>
+</section>
+
+<section>
+  <h2>Never hide these</h2>
+  <textarea id="ignore" rows="2" placeholder="support@mycompany.com"></textarea>
+</section>
+
+<section>
+  <h2>Hidden so far <span id="count" class="tag">0</span></h2>
+  <p class="fine">Kept in memory until you close Chrome.</p>
+  <div id="map" class="map"></div>
+  <button id="clear" class="ghost">Forget these</button>
+</section>
+
+<section>
+  <h2>Put real values back into text</h2>
+  <textarea id="restore-in" rows="3" placeholder="Paste an AI reply that has [PERSON_1] style placeholders"></textarea>
+  <div class="row"><button id="restore">Restore</button><button id="copy" class="ghost" hidden>Copy result</button></div>
+  <textarea id="restore-out" rows="3" readonly hidden></textarea>
+</section>
+
+<footer><span id="saved" class="fine" aria-live="polite"></span><a href="https://iseetpanja212.github.io/paste-guard/" target="_blank" rel="noopener">About</a></footer>
+</body>
+</html>

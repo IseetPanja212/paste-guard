@@ -1,0 +1,9 @@
+{
+  "name": "paste-guard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "zip": "rm -f paste-guard-extension.zip && zip -qr paste-guard-extension.zip extension"
+  }
+}
