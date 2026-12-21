@@ -1,5 +1,7 @@
 # Paste Guard
 
+[![Tests](https://github.com/IseetPanja212/paste-guard/actions/workflows/tests.yml/badge.svg)](https://github.com/IseetPanja212/paste-guard/actions/workflows/tests.yml)
+
 A free Chrome extension that hides client names, emails, phone numbers, API keys and anything else on your own list before you paste into ChatGPT, Claude or Gemini. The AI sees placeholders like `[CLIENT_1]`. You see the real values in its reply.
 
 **Try the live demo:** https://iseetpanja212.github.io/paste-guard/ (it runs the same detection code in the page, so you don't need to install anything)
@@ -20,6 +22,23 @@ People paste real work into AI chat tools every day: client emails, meeting note
 - **Lets you review** each item in a small panel before it pastes, or hides everything automatically if you prefer.
 - **Keeps placeholders consistent.** The same value gets the same placeholder for the whole session, so the AI can still follow who is who.
 - **Shows you real values.** Placeholders in the AI's reply are swapped back on your screen. Only the text changes, never the page structure, so the chat site keeps working. The popup also has a box that restores any text you copy out.
+
+## Scrubbing files with Python
+
+Sometimes the thing you want to share is a file, not a paste: a CSV export, meeting notes, a log. `python/paste_guard.py` uses the same rules and placeholders as the extension, with no dependencies.
+
+```
+python python/paste_guard.py mask clients.csv --columns name,email,notes --terms terms.txt
+python python/paste_guard.py mask notes.txt --terms terms.txt --map clients.map.json
+python python/paste_guard.py restore ai-reply.txt --map clients.map.json
+```
+
+- `mask` writes `name.masked.ext` and a `name.map.json` placeholder map. Keep the map private, since it holds the real values.
+- For a CSV, `--columns` scrubs only the columns you name, so IDs and numbers stay usable.
+- Pass the same `--map` to several files and the same client keeps the same placeholder in all of them.
+- `restore` puts the real values back into whatever the AI tool gives you.
+
+A parity test runs the extension's JavaScript engine and the Python version on the same text and checks that they find the same things in the same places.
 
 ## Privacy
 
@@ -52,10 +71,13 @@ Plain JavaScript, Manifest V3, no dependencies and no build step.
 ## Tests
 
 ```
-npm test                          # detection engine unit tests
-python3 tests/e2e_extension.py    # loads the real extension in Chrome
-python3 tests/e2e_site.py         # demo page
+npm test                                                # detection engine unit tests
+cd python && python -m unittest discover -s tests       # Python version, including parity with the extension
+python3 tests/e2e_extension.py                          # loads the real extension in Chrome
+python3 tests/e2e_site.py                               # demo page
 ```
+
+The unit and Python tests run on every push through GitHub Actions.
 
 The extension test loads the unpacked extension in Chrome and serves stand-in pages at the real `chatgpt.com` and `claude.ai` addresses (the requests are answered locally). It pastes into a rich-text editor and a plain textarea and checks that nothing sensitive reaches the box. It also checks that an AI reply shows real values, that Escape cancels, and that names come back from a fake LM Studio server. It then switches to automatic mode, checks the popup's map and restore box, and confirms that turning the extension off stops it.
 
