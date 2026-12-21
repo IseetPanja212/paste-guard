@@ -1,4 +1,4 @@
-# Paste Guard
+# Veil: hide client details before you paste into AI
 
 [![Tests](https://github.com/IseetPanja212/paste-guard/actions/workflows/tests.yml/badge.svg)](https://github.com/IseetPanja212/paste-guard/actions/workflows/tests.yml)
 
@@ -6,11 +6,11 @@ A free Chrome extension that hides client names, emails, phone numbers, API keys
 
 **Try the live demo:** https://iseetpanja212.github.io/paste-guard/ (it runs the same detection code in the page, so you don't need to install anything)
 
-<img src="docs/panel.png" alt="The review panel listing five items Paste Guard will hide, each with its placeholder" width="434">
+<img src="docs/panel.png" alt="The review panel listing five items Veil will hide, each with its placeholder" width="434">
 
 ## Why I built it
 
-People paste real work into AI chat tools every day: client emails, meeting notes, project updates. A lot of that includes names, contact details and the occasional API key. Most companies' AI policies say not to do this, but nothing in the chat box stops you. Paste Guard sits in that gap. It doesn't block AI use. It makes the safe version of it the easy one.
+People paste real work into AI chat tools every day: client emails, meeting notes, project updates. A lot of that includes names, contact details and the occasional API key. Most companies' AI policies say not to do this, but nothing in the chat box stops you. Veil sits in that gap. It doesn't block AI use. It makes the safe version of it the easy one.
 
 ## What it does
 
@@ -25,7 +25,7 @@ People paste real work into AI chat tools every day: client emails, meeting note
 
 ## Scrubbing files on Windows
 
-[Download Paste Guard Scrubber.exe](https://github.com/IseetPanja212/paste-guard/releases/latest/download/Paste.Guard.Scrubber.exe). Drag a .txt, .md or .csv file onto it to get a masked copy and a placeholder map. Later, drag the AI's reply together with that map onto it to get the real values back. Put your always-hide list in `always-hide.txt` next to your file. You don't need to install anything.
+[Download Veil.exe](https://github.com/IseetPanja212/paste-guard/releases/latest/download/Veil.exe). Drag a .txt, .md or .csv file onto it to get a masked copy and a placeholder map. Later, drag the AI's reply together with that map onto it to get the real values back. Put your always-hide list in `always-hide.txt` next to your file. You don't need to install anything.
 
 ## Scrubbing files with Python
 
@@ -56,7 +56,7 @@ A parity test runs the extension's JavaScript engine and the Python version on t
 1. Download [paste-guard-extension.zip](https://iseetpanja212.github.io/paste-guard/paste-guard-extension.zip) and unzip it.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the `extension` folder.
-4. Pin Paste Guard and add your client names in the popup.
+4. Pin Veil and add your client names in the popup.
 
 **Local model (optional).** LM Studio: start the server from the Developer tab, then click Connect in the popup. Ollama: set `OLLAMA_ORIGINS=chrome-extension://*`, restart Ollama, then connect.
 

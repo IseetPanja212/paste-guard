@@ -1,4 +1,4 @@
-// Paste Guard service worker: default settings, and the only place that talks to
+// Veil service worker: default settings, and the only place that talks to
 // the local model (content scripts can't reach localhost under the chat sites' CSP).
 
 const DEFAULTS = {
@@ -27,7 +27,7 @@ chrome.runtime.onStartup.addListener(openSession);
 openSession();
 
 async function call(url, body, timeoutMs) {
-  if (!LOCAL.test(url)) throw new Error('Paste Guard only talks to a model on this computer.');
+  if (!LOCAL.test(url)) throw new Error('Veil only talks to a model on this computer.');
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {

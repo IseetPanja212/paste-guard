@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Scrub files before you share them with an AI tool, then put the real values back.
-Same rules and placeholders as the Paste Guard extension (extension/lib/detect.js).
+Same rules and placeholders as the Veil extension (extension/lib/detect.js).
 
     python paste_guard.py mask notes.txt --terms terms.txt           -> notes.masked.txt + notes.map.json
     python paste_guard.py mask clients.csv --columns name,email,notes -> clients.masked.csv + clients.map.json

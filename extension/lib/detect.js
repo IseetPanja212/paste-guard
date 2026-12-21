@@ -1,4 +1,4 @@
-// Paste Guard detection engine. Plain script (no modules) so the same file runs
+// Veil detection engine. Plain script (no modules) so the same file runs
 // in the extension's content script, the demo page and Node tests.
 // Exposes globalThis.PasteGuard.
 

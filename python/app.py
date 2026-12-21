@@ -1,4 +1,4 @@
-"""Paste Guard file scrubber for Windows.
+"""Veil file scrubber for Windows.
 
 Drag files onto the app (or double-click and pick them):
   * any .txt, .md or .csv file -> a "masked" copy with placeholders, plus a placeholder map
@@ -59,7 +59,7 @@ def find_terms(near: Path) -> Path | None:
 
 
 def main(argv: list[str]) -> int:
-    print("Paste Guard file scrubber\n")
+    print("Veil file scrubber\n")
     files = [Path(f) for f in (argv or pick_files())]
     if not files:
         print("No file chosen. Drag files onto this app, or double-click it and pick them.")

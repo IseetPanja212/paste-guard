@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
-<title>Paste Guard: hide client details before you paste into ChatGPT</title>
+<title>Veil: hide client details before you paste into ChatGPT</title>
 <meta name="description" content="A free Chrome extension that hides names, emails, client details and API keys before you paste into ChatGPT, Claude or Gemini, then shows you the real values in the reply.">
-<meta property="og:title" content="Paste Guard">
+<meta property="og:title" content="Veil">
 <meta property="og:description" content="Hide client details before you paste into ChatGPT, Claude or Gemini. The AI sees placeholders, you see the real values.">
 <meta property="og:url" content="https://iseetpanja212.github.io/paste-guard/">
 <meta property="og:type" content="website">
@@ -18,7 +18,7 @@
 <body>
 <header class="hero">
   <div class="wrap">
-    <div class="brand"><img src="extension/icons/icon128.png" alt="" width="44" height="44"><span>Paste Guard</span></div>
+    <div class="brand"><img src="extension/icons/icon128.png" alt="" width="44" height="44"><span>Veil</span></div>
     <h1>Use ChatGPT on real work without handing it your client's details.</h1>
     <p>A free Chrome extension. When you paste into ChatGPT, Claude or Gemini, it swaps names, emails, phone numbers, keys and anything on your own list for placeholders like <code>[CLIENT_1]</code>. The AI never sees the real values. You still do, right in the reply.</p>
     <div class="cta">
@@ -58,7 +58,7 @@
       </div>
     </div>
     <div class="card reply">
-      <span class="label">The AI replies with placeholders, and Paste Guard shows you the real values</span>
+      <span class="label">The AI replies with placeholders, and Veil shows you the real values</span>
       <div class="cols tight">
         <div><span class="mini">The reply as written</span><div id="reply-raw" class="out small"></div></div>
         <div><span class="mini">What you see on the page</span><div id="reply-real" class="out small real"></div></div>
@@ -69,7 +69,7 @@
   <section class="how">
     <h2>How it works</h2>
     <ol>
-      <li><b>You paste.</b> Paste Guard catches the paste before it lands in the chat box.</li>
+      <li><b>You paste.</b> Veil catches the paste before it lands in the chat box.</li>
       <li><b>It finds what to hide.</b> Pattern rules catch emails, phone numbers, API keys, card numbers, Social Security numbers, IP addresses and street addresses. Your own list catches client names and project code names. Your local model, if you turn it on, catches people's names.</li>
       <li><b>You check it.</b> A small panel shows each item and its placeholder. Untick anything you're happy to share, or switch to automatic mode.</li>
       <li><b>The AI gets placeholders.</b> The same value always gets the same placeholder, so the AI can still reason about "[CLIENT_1]" across the whole chat.</li>
@@ -84,7 +84,7 @@
         <li><a href="paste-guard-extension.zip" download>Download the extension</a> and unzip it.</li>
         <li>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b> (top right).</li>
         <li>Click <b>Load unpacked</b> and pick the unzipped <code>extension</code> folder.</li>
-        <li>Pin Paste Guard from the puzzle-piece menu, open it, and add your client names.</li>
+        <li>Pin Veil from the puzzle-piece menu, open it, and add your client names.</li>
       </ol>
       <p class="hint">Works on ChatGPT, Claude, Gemini, Copilot and Perplexity in Chrome, Edge and Brave.</p>
       <p class="hint"><b>Local model setup.</b> LM Studio: start the server in the Developer tab. Ollama: set <code>OLLAMA_ORIGINS=chrome-extension://*</code> and restart it.</p>

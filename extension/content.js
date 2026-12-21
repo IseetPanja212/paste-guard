@@ -1,4 +1,4 @@
-// Paste Guard content script: catches pastes into the chat box, hides sensitive
+// Veil content script: catches pastes into the chat box, hides sensitive
 // values behind placeholders, and shows the real values back on the page.
 (() => {
   'use strict';
@@ -92,7 +92,7 @@
       const m = PG.mask(text, spans, structuredClone(mapping));
       await saveMapping(m.mapping);
       insert(target, saved, m.text);
-      toast(`Paste Guard hid ${m.items.length} item${m.items.length > 1 ? 's' : ''}: ${m.items.map(i => i.placeholder).join(', ')}`);
+      toast(`Veil hid ${m.items.length} item${m.items.length > 1 ? 's' : ''}: ${m.items.map(i => i.placeholder).join(', ')}`);
       return;
     }
     review(text, spans, warning, async choice => {
@@ -158,8 +158,8 @@
     const cancel = el('button', { textContent: 'Cancel' }); cancel.onclick = () => finish('cancel');
     const onKey = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); finish('cancel'); } };
     document.addEventListener('keydown', onKey, true);
-    const box = el('div', { className: 'box', role: 'dialog', ariaLabel: 'Paste Guard review' },
-      el('div', { className: 'head' }, el('b', { textContent: 'Paste Guard' }), el('span', { textContent: `${unique.length} item${unique.length > 1 ? 's' : ''} to hide` })),
+    const box = el('div', { className: 'box', role: 'dialog', ariaLabel: 'Veil review' },
+      el('div', { className: 'head' }, el('b', { textContent: 'Veil' }), el('span', { textContent: `${unique.length} item${unique.length > 1 ? 's' : ''} to hide` })),
       el('div', { className: 'body' }, ...(warning ? [el('div', { className: 'warn', textContent: warning })] : []), ...rows),
       el('div', { className: 'foot' }, go, orig, cancel));
     shadow.append(box);
