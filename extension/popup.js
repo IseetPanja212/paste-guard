@@ -26,17 +26,29 @@ function renderMap(mapping) {
   $('clear').disabled = !entries.length;
 }
 
+const APPS = [['LM Studio', 'http://localhost:1234/v1'], ['Ollama', 'http://localhost:11434/v1']];
+
 async function connect() {
-  const url = $('preset').value;
-  $('model-msg').textContent = 'Connecting...';
-  const res = await chrome.runtime.sendMessage({ type: 'list-models', url });
-  if (res?.error) { $('model-msg').textContent = res.error + ' In LM Studio, start the server. For Ollama, see the About page.'; return; }
+  $('model-msg').textContent = 'Looking for LM Studio and Ollama...';
+  const tries = $('preset').value === 'auto' ? APPS : APPS.filter(a => a[1] === $('preset').value);
+  let found = null, empty = null;
+  for (const [name, url] of tries) {
+    const res = await chrome.runtime.sendMessage({ type: 'list-models', url });
+    if (res && !res.error) { if (res.models.length) { found = { name, url, models: res.models }; break; } empty = empty || name; }
+  }
   const sel = $('model');
-  sel.replaceChildren(...res.models.map(m => new Option(m, m)));
-  sel.disabled = $('model-on').disabled = !res.models.length;
-  if (res.models.includes(settings.model.name)) sel.value = settings.model.name;
-  $('model-msg').textContent = res.models.length ? `Connected. ${res.models.length} model${res.models.length > 1 ? 's' : ''} found.` : 'Connected, but no chat model is loaded.';
-  if (res.models.length) save({ model: { ...settings.model, url, name: sel.value } });
+  if (!found) {
+    sel.disabled = $('model-on').disabled = true;
+    $('model-msg').textContent = empty
+      ? `${empty} is running, but no chat model is loaded. Load one and click Connect again.`
+      : "Couldn't find LM Studio or Ollama. In LM Studio, open the Developer tab and switch the server on. For Ollama, make sure it's running.";
+    return;
+  }
+  sel.replaceChildren(...found.models.map(m => new Option(m, m)));
+  sel.disabled = $('model-on').disabled = false;
+  if (found.models.includes(settings.model.name)) sel.value = settings.model.name;
+  $('model-msg').textContent = `Connected to ${found.name}. Tick "Use it" to start finding names.`;
+  save({ model: { ...settings.model, url: found.url, name: sel.value } });
 }
 
 async function init() {
@@ -48,7 +60,8 @@ async function init() {
   $('reveal').checked = settings.reveal !== false;
   $('terms').value = settings.terms || '';
   $('ignore').value = settings.ignore || '';
-  $('preset').value = settings.model.url || 'http://localhost:1234/v1';
+  $('preset').value = settings.model.url || 'auto';
+  if (!$('preset').value) $('preset').value = 'auto';
   if (settings.model.name) { $('model').replaceChildren(new Option(settings.model.name)); $('model').disabled = false; $('model-on').disabled = false; }
   $('model-on').checked = !!settings.model.on;
 
@@ -68,7 +81,7 @@ async function init() {
   $('ignore').addEventListener('change', e => save({ ignore: e.target.value }));
   $('connect').addEventListener('click', connect);
   $('model').addEventListener('change', e => save({ model: { ...settings.model, name: e.target.value } }));
-  $('model-on').addEventListener('change', e => save({ model: { ...settings.model, url: $('preset').value, name: $('model').value, on: e.target.checked } }));
+  $('model-on').addEventListener('change', e => save({ model: { ...settings.model, name: $('model').value, on: e.target.checked } }));
 
   const { mapping } = await chrome.storage.session.get('mapping').catch(() => ({}));
   renderMap(mapping);
