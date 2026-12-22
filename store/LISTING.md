@@ -101,3 +101,4 @@ Veil is an independent project. It isn't made or endorsed by OpenAI or Anthropic
 ## Notes for certification
 
 > No sign-in needed. The first launch plays a five-second intro (press "Skip" to pass it), then offers a one-minute tour on a built-in sample note: press "Show me" and follow the steps to hide the details and put them back. To skip it, choose "Skip", then press "Try it on a sample". The tour shows once and can be replayed from the sidebar. The ChatGPT and Claude buttons only open those sites in the default browser. The app contains no AI and works offline.
+
