@@ -185,3 +185,16 @@ class Names(unittest.TestCase):
         r = api.open_dropped("letter.docx", b64(buf.getvalue()))
         self.assertIn("Prepared for [PERSON_1]", r["safe"], "headers can hold names too")
         self.assertIn("damaged", api.open_dropped("bad.docx", b64(b"nope"))["error"])
+
+
+class Launch(unittest.TestCase):
+    def test_nothing_public_for_the_window_library_to_walk(self):
+        """pywebview scans public attributes when the window opens. A window object there froze every launch."""
+        api = app.Api()
+        api._window = object()
+        import inspect
+        for name in dir(api):
+            if name.startswith("_"):
+                continue
+            v = getattr(api, name)
+            self.assertTrue(inspect.ismethod(v) or type(v).__module__ == "builtins", f"{name} would be scanned at launch")

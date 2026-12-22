@@ -24,10 +24,12 @@ def log(msg: str) -> None:
             f.write(msg + "\n")
     print(msg)
 
+LAUNCH_LIMIT = 15  # seconds from double-click to usable, on a slow build server
+
 
 class Api:
     def __init__(self, start: str | None = None):
-        self.window = None
+        self._window = None  # the underscore matters: pywebview walks every public attribute at launch, and walking a window freezes it
         self.start = start
         self.text = ""
         self.name = ""
@@ -158,7 +160,7 @@ class Api:
 
     def open_dialog(self):
         import webview
-        files = self.window.create_file_dialog(webview.OPEN_DIALOG, file_types=(
+        files = self._window.create_file_dialog(webview.OPEN_DIALOG, file_types=(
             "Text, Word and Excel files (*.txt;*.md;*.csv;*.docx;*.xlsx;*.json;*.log)", "All files (*.*)"))
         return self._open(files[0]) if files else None
 
@@ -244,7 +246,7 @@ class Api:
     def open_key(self, path: str | None = None):
         if not path:
             import webview
-            files = self.window.create_file_dialog(webview.OPEN_DIALOG, directory=str(core.out_dir()), file_types=("Veil key (*.key.json;*.map.json)", "All files (*.*)"))
+            files = self._window.create_file_dialog(webview.OPEN_DIALOG, directory=str(core.out_dir()), file_types=("Veil key (*.key.json;*.map.json)", "All files (*.*)"))
             if not files:
                 return None
             path = files[0]
@@ -290,13 +292,22 @@ def smoke_test() -> int:
     import webview
     result = {"code": 1}
     api = Api()
-    log("smoke: starting")
+    # the build passes the moment it started the .exe, so unpacking counts too
+    began = float(os.environ.get("LAUNCHED_AT") or time.time() * 1000) / 1000
+    log(f"smoke: starting, {time.time() - began:.1f} seconds after launch")
 
     def run(window):
         try:
             log("smoke: window thread running")
-            log(f"smoke: page loaded={window.events.loaded.wait(30)}")
-            time.sleep(1.5)
+            ready = False
+            while not ready and time.time() - began < 60:
+                ready = window.evaluate_js("window.appReady === true")
+                time.sleep(0.05)
+            took = time.time() - began
+            log(f"smoke: ready to use {took:.1f} seconds after launch (limit {LAUNCH_LIMIT})")
+            if not ready or took > LAUNCH_LIMIT:
+                log("smoke: too slow to launch")
+                return
             window.evaluate_js("document.getElementById('sample').click()")
             for _ in range(40):
                 time.sleep(0.5)
@@ -312,11 +323,11 @@ def smoke_test() -> int:
             log(f"smoke: done, exit {result['code']}")
             os._exit(result["code"])
 
-    api.window = webview.create_window("Veil", url=str(UI), js_api=api, width=1360, height=860)
+    api._window = webview.create_window("Veil", url=str(UI), js_api=api, width=1360, height=860)
     log("smoke: window created")
     threading.Timer(90, lambda: (log("smoke: gave up after 90 seconds"), os._exit(3))).start()
     import tempfile
-    webview.start(run, api.window, gui="edgechromium" if sys.platform == "win32" else None, private_mode=True, storage_path=tempfile.mkdtemp())
+    webview.start(run, api._window, gui="edgechromium" if sys.platform == "win32" else None, private_mode=True, storage_path=tempfile.mkdtemp())
     return result["code"]
 
 
@@ -329,7 +340,7 @@ def main() -> int:
     import webview
     api = Api(args[0] if args else None)
     bg = "#0d1015" if core.system_theme() == "dark" else "#dfe4ea"
-    api.window = webview.create_window("Veil", url=str(UI), js_api=api, width=1380, height=860, min_size=(1080, 640), background_color=bg)
+    api._window = webview.create_window("Veil", url=str(UI), js_api=api, width=1380, height=860, min_size=(1080, 640), background_color=bg)
     webview.start(gui="edgechromium" if sys.platform == "win32" else None, debug=bool(os.environ.get("VEIL_DEBUG")))
     return 0
 

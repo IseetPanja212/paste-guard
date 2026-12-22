@@ -39,7 +39,10 @@ const mock = (() => {
     async open_key() { return null; }, async copy_text(t) { return false; }, async set_theme() { return true; }, async reveal() { return true; },
   };
 })();
-const api = () => (window.pywebview && window.pywebview.api) || mock;
+// Inside the app (WebView2) this waits for Python. The stand-in is only for looking at the page in an ordinary browser.
+const inApp = !!(window.chrome && window.chrome.webview);
+const bridge = () => !!(window.pywebview && window.pywebview.api && window.pywebview.api.get_state);
+const api = () => (inApp || bridge() ? window.pywebview.api : mock);
 
 function toast(msg, action) {
   const t = $('toast'); t.innerHTML = esc(msg) + (action ? ` <a id="ta">${esc(action.label)}</a>` : '');
@@ -251,4 +254,8 @@ async function start() {
   if (st.start) run(Promise.resolve(st.start));
   else if (new URLSearchParams(location.search).has('sample')) $('sample').click();
 }
-if (window.pywebview) start(); else { addEventListener('pywebviewready', start); setTimeout(() => { if (!window.pywebview) start(); }, 400); }
+// Start once Python's side is really there, however long that takes, and try again if the first call fails
+(function boot() {
+  if (inApp && !bridge()) { setTimeout(boot, 50); return; }
+  start().then(() => { window.appReady = true; }).catch((e) => { console.error(e); start.done = false; setTimeout(boot, 500); });
+})();
