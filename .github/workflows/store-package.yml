@@ -49,7 +49,7 @@ jobs:
           foreach ($mode in "--self-test", "--smoke-test") {
             $log = "$env:RUNNER_TEMP\store$mode.txt"
             $start = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-            Set-Content "$env:RUNNER_TEMP\run.cmd" "@echo off`r`nset VEIL_LOG=$log`r`nset LAUNCH_LIMIT=45`r`nset LAUNCHED_AT=$start`r`n`"$($p.InstallLocation)\Veil.exe`" $mode`r`necho exit %errorlevel%>> `"$log`""
+            Set-Content "$env:RUNNER_TEMP\run.cmd" "@echo off`r`nset VEIL_LOG=$log`r`nset LAUNCH_LIMIT=45`r`nset LAUNCHED_AT=$start`r`n`"$($p.InstallLocation)\Veil.exe`" $mode`r`n>> `"$log`" echo exit %errorlevel%"
             Invoke-CommandInDesktopPackage -PackageFamilyName $p.PackageFamilyName -AppId App -Command "cmd.exe" -Args "/c `"$env:RUNNER_TEMP\run.cmd`""
             for ($i = 0; $i -lt 120; $i++) { Start-Sleep 1; if ((Test-Path $log) -and (Select-String -Quiet "^exit " $log)) { break } }
             Get-Content $log
