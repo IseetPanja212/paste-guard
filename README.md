@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/IseetPanja212/veil/actions/workflows/tests.yml/badge.svg)](https://github.com/IseetPanja212/veil/actions/workflows/tests.yml)
 
-A free Chrome extension that hides client names, emails, phone numbers, API keys and anything else on your own list before you paste into ChatGPT, Claude or Gemini. The AI sees placeholders like `[CLIENT_1]`. You see the real values in its reply.
+A free Chrome extension that hides client names, emails, phone numbers, API keys and anything else on your own list before you paste into ChatGPT, Claude or Gemini. The AI sees placeholders like `[CLIENT_1]`. Paste its reply back into Veil to get the real values.
 
 **Try the live demo:** https://iseetpanja212.github.io/veil/ (it runs the same detection code in the page, so you don't need to install anything)
 
@@ -21,13 +21,13 @@ People paste real work into AI chat tools every day: client emails, meeting note
   - Optionally, the AI model on your own computer through LM Studio or Ollama, which finds people's and companies' names. Anything it suggests is kept only if that exact text is in what you pasted, so a model mistake can't add junk.
 - **Lets you review** each item in a small panel before it pastes, or hides everything automatically if you prefer.
 - **Keeps placeholders consistent.** The same value gets the same placeholder for the whole session, so the AI can still follow who is who.
-- **Shows you real values.** Placeholders in the AI's reply are swapped back on your screen. Only the text changes, never the page structure, so the chat site keeps working. The popup also has a box that restores any text you copy out.
+- **Gives you the real values back.** Paste the AI's reply into the box in the popup. You can also have them shown right in the chat, which is off by default (see Privacy).
 
 ## Windows app
 
 ![Veil for Windows: the original file behind frosted glass with a clear lens, the safe copy with stand-ins like PERSON_1, and the list of hidden details](docs/desktop-app.png)
 
-[Download Veil.exe](https://github.com/IseetPanja212/veil/releases/latest/download/Veil.exe) and open it. Drop in a text, Markdown, CSV, Word or Excel file, or paste text. Names, emails, phone numbers, addresses, card numbers and keys become stand-ins like PERSON_1. Your original sits behind frosted glass, and you can move over it to peek, or hover a stand-in to see what it replaced. Copy the safe text into your AI, then paste its reply under "Put them back" to get the real details back. Safe copies and their keys are saved in Documents\Veil, and nothing leaves your computer. Add project names and anything else that's yours under "Always hide".
+[Download Veil.exe](https://github.com/IseetPanja212/veil/releases/latest/download/Veil.exe) and open it. Drop in a text, Markdown, CSV, Word or Excel file, or paste text. Names, emails, phone numbers, addresses, card numbers and keys become stand-ins like PERSON_1. Your original sits behind frosted glass, and you can move over it to peek, or hover a stand-in to see what it replaced. Copy the safe text into your AI, then paste its reply under "Put them back" to get the real details back. Safe copies are saved in Documents\Veil. Their keys, which hold the real values, stay in `%LOCALAPPDATA%\Veil\keys`, because Documents is often copied to OneDrive. Add project names and anything else that's yours under "Always hide".
 
 - **Finds names without being told.** Built-in name lists (US Census and others) plus the words around a name ("Dr.", "Hi", "From:", "LLC") pick out people and companies, with no AI model and no internet. Once it knows "Dana Whitfield", a later "Dana" becomes `[PERSON_1_FIRST]`, so the AI still knows who is who. On 40 varied names it had never been tested on, it hid 39. It can miss an unusual name, so read the safe copy before you paste it.
 - **Asks when it isn't sure.** Phrases that might be private show up under "Still visible", with a Hide button for this file and an Always button for every file.
@@ -61,6 +61,8 @@ A parity test runs the extension's JavaScript engine and the Python version on t
 
 ## Privacy
 
+**One setting to know about:** "Show me the real values in the chat" writes them into the chat page, where the site's own code can read them. It's off unless you switch it on. The private way is to paste the reply into Veil's box.
+
 - The extension only runs on the chat sites listed in `manifest.json` and only acts on text you paste.
 - It makes no network requests except, if you turn the model option on, to `localhost`. The extension's Content Security Policy blocks every other address.
 - The placeholder map is kept in `chrome.storage.session`, which lives in memory and is cleared when Chrome closes. Your settings and always-hide list are kept locally in `chrome.storage.local`.
@@ -80,7 +82,7 @@ A parity test runs the extension's JavaScript engine and the Python version on t
 | Path | What it does |
 | --- | --- |
 | `extension/lib/detect.js` | The detection engine: rules, your list, model results, overlap handling, masking and restoring. The extension, the demo page and the tests all share this one file. |
-| `extension/content.js` | Catches the paste, shows the review panel in a Shadow DOM so the chat site's styles can't break it, inserts the masked text through the editor's own input handling, and reveals real values in replies |
+| `extension/content.js` | Catches the paste, shows the review panel in a Shadow DOM so the chat site's styles can't break it, inserts the masked text through the editor's own input handling, and, if you switch it on, shows real values in replies |
 | `extension/background.js` | Default settings, and the only part that talks to your local model. The chat sites' own security rules block localhost from content scripts. |
 | `extension/popup.*` | Settings, the list of what's been hidden, and the restore box |
 | `index.html`, `js/demo.js` | The live demo page |

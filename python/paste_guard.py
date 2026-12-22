@@ -39,7 +39,7 @@ def _iban(value: str) -> bool:
 A = re.ASCII
 RULES = [
     ("SECRET", "API key or token", re.compile(r"\b(?:sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})", A), None),
-    ("EMAIL", "Email address", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", A), None),
+    ("EMAIL", "Email address", re.compile(r"\b[A-Za-z0-9._%+-]{1,256}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,}\b", A), None),
     ("SSN", "Social Security number", re.compile(r"\b(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}\b", A), None),
     ("CARD", "Payment card number", re.compile(r"\b\d(?:[ -]?\d){12,18}\b", A),
      lambda m: _luhn(re.sub(r"\D", "", m)) and not re.fullmatch(r"(\d)\1+", re.sub(r"\D", "", m))),
@@ -51,13 +51,13 @@ RULES = [
     ("ADDRESS", "Street address", re.compile(r"\b\d{1,5}\s+(?:(?!(?:the|a|an|of|to|on|in|at|and|or|people|days|weeks|miles|steps|from|down|up)\b)[a-z]{2,}\s){1,3}(?:street|st|avenue|ave|blvd|boulevard|rd)\b\.?(?=\s*(?:,|\n|$|(?:nw|ne|sw|se)\b))(?:\s(?:nw|ne|sw|se)\b)?(?:,?\s(?:apt|suite|ste|unit|#)\.?\s?[\w-]+)?(?:,\s[a-z][a-z .]{2,25},\s[a-z]{2}\s\d{5}(?:-\d{4})?)?", A | re.I), None),
     ("ADDRESS", "Street address", re.compile(r"\bP\.?\s?O\.?\s?Box\s+\d+\b", A | re.I), None),
     # values that follow a label
-    ("SECRET", "Password or code", re.compile(r"\b(?:password|passcode|passwd|pwd|passphrase|pin|pin code|api[ _-]?key|client[ _-]?secret|secret[ _-]?key|access[ _-]?token|cvv2?|cvc)\s*(?:[:=]|\bis\b)?\s*[\"']?([^\s\"',;]{2,}[^\s\"',;.)])", A | re.I),
+    ("SECRET", "Password or code", re.compile(r"\b(?:password|passcode|passwd|pwd|passphrase|pin|pin code|api[ _-]?key|client[ _-]?secret|secret[ _-]?key|access[ _-]?token|cvv2?|cvc)\s*(?:(?:[:=]|\bis\b)\s*)?[\"']?([^\s\"',;]{2,}[^\s\"',;.)])", A | re.I),
      lambda m: bool(re.search(r"\d|[^A-Za-z0-9.()/-]", m, A))),
     ("SECRET", "Password or code", re.compile(r"[?&](?:token|key|sig|signature|code|auth|access_token|api_key|password|secret)=([^\s&#\"']{6,})", A | re.I), None),
     ("SSN", "Social Security number", re.compile(r"\b(?:ssn|social security)[^\d\n]{0,20}(\d{3}[ -]?\d{2}[ -]?\d{4})\b", A | re.I), None),
-    ("DOB", "Date of birth", re.compile(r"\b(?:dob|d\.o\.b\.|date of birth|birth ?date|birthday|born)\s*(?:is|on|:)?\s*(\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}|(?:\d{1,2}\s)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s\d{1,2}?(?:,?\s?\d{4})?)", A | re.I), None),
+    ("DOB", "Date of birth", re.compile(r"\b(?:dob|d\.o\.b\.|date of birth|birth ?date|birthday|born)\s*(?:(?:is|on|:)\s*)?(\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}|(?:\d{1,2}\s)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s\d{1,2}?(?:,?\s?\d{4})?)", A | re.I), None),
     ("IBAN", "Bank account (IBAN)", re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,3})?\b", A), lambda m: _iban(m)),
-    ("ID", "Account or ID number", re.compile(r"\b(?:account|acct|routing|member|membership|policy|passport|licen[cs]e|claim|employee|patient|customer|subscriber|medical record|mrn|tax id|ein|tin|itin)\b\.?(?:\s*(?:number|no|num|id))?\.?\s*(?:#|:|=|is)?\s*#?((?=[A-Z0-9-]*\d{4})[A-Z]{0,4}\d[A-Z0-9-]{3,})\b", A | re.I),
+    ("ID", "Account or ID number", re.compile(r"\b(?:account|acct|routing|member|membership|policy|passport|licen[cs]e|claim|employee|patient|customer|subscriber|medical record|mrn|tax id|ein|tin|itin)\b\.?(?:\s*(?:number|no|num|id))?\.?\s*(?:(?:#|:|=|is)\s*)?#?((?=[A-Z0-9-]*\d{4})[A-Z]{0,4}\d[A-Z0-9-]{3,})\b", A | re.I),
      lambda m: not re.fullmatch(r"(?:19|20)\d\d(?:-\d\d){0,2}", m)),
     ("PHONE", "Phone number", re.compile(r"(?<![\w.-])(?:\+?1)?[2-9]\d{2}[2-9]\d{6}(?![\w-])", A), None),
     ("IP", "IP address", re.compile(r"(?<![\w:])(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}(?![\w:])", A), None),

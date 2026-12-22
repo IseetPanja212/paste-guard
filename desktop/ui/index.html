@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Veil</title>
 <link rel="stylesheet" href="style.css">
@@ -20,7 +21,7 @@
   <form id="client-form" class="cform" hidden><input id="client-name" placeholder="Client name" aria-label="Client name"><button class="btn sm">Add</button></form>
   <div class="grp">Saved keys</div>
   <div id="keys"></div>
-  <div class="foot"><b>Nothing leaves this PC</b>Safe copies and keys are saved in Documents\Veil
+  <div class="foot"><b>Nothing leaves this PC</b>Safe copies go in Documents\Veil. Keys stay in a private folder on this PC
     <div class="themes" role="group" aria-label="Look"><button data-t="system">Auto</button><button data-t="night">Night</button><button data-t="day">Day</button></div></div>
 </nav>
 

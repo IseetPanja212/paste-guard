@@ -1,11 +1,13 @@
 // Veil service worker: default settings, and the only place that talks to
 // the local model (content scripts can't reach localhost under the chat sites' CSP).
 
+const LATER = ['DOB', 'IBAN', 'ID']; // added after version 1.0, when they were found but never hidden
 const DEFAULTS = {
   enabled: true,
   mode: 'review',            // 'review' shows a panel before pasting, 'auto' masks straight away
-  reveal: true,              // show real values in place of placeholders on the page
-  rules: ['SECRET', 'EMAIL', 'SSN', 'CARD', 'PHONE', 'IP', 'ADDRESS'],
+  reveal: false,             // writing real values into the page lets the chat site's own code read them, so it's a choice
+  rules: ['SECRET', 'EMAIL', 'SSN', 'CARD', 'PHONE', 'IP', 'ADDRESS', ...LATER],
+  rulesSeen: 2,
   terms: '',
   ignore: '',
   model: { on: false, url: 'http://localhost:1234/v1', name: '' }
@@ -20,7 +22,13 @@ async function openSession() {
 
 chrome.runtime.onInstalled.addListener(async () => {
   const { settings } = await chrome.storage.local.get('settings');
-  await chrome.storage.local.set({ settings: { ...DEFAULTS, ...(settings || {}), model: { ...DEFAULTS.model, ...(settings?.model || {}) } } });
+  const next = { ...DEFAULTS, ...(settings || {}), model: { ...DEFAULTS.model, ...(settings?.model || {}) } };
+  if (settings && settings.rulesSeen !== 2) {
+    if (Array.isArray(settings.rules)) next.rules = [...new Set([...settings.rules, ...LATER])];
+    next.reveal = false;
+    next.rulesSeen = 2;
+  }
+  await chrome.storage.local.set({ settings: next });
   await openSession();
 });
 chrome.runtime.onStartup.addListener(openSession);
@@ -31,7 +39,7 @@ async function call(url, body, timeoutMs) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal } : { signal: ctrl.signal });
+    const res = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), redirect: 'error', signal: ctrl.signal } : { redirect: 'error', signal: ctrl.signal });
     const text = await res.text();
     if (!res.ok) { const e = new Error(`Model server answered ${res.status}`); e.status = res.status; throw e; }
     return JSON.parse(text);

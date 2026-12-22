@@ -28,7 +28,7 @@
   // Rules with a group hide only the value after the label, like the code in "password: ...".
   const RULES = [
     { type: 'SECRET', label: 'API key or token', re: /\b(?:sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})/g },
-    { type: 'EMAIL', label: 'Email address', re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g },
+    { type: 'EMAIL', label: 'Email address', re: /\b[A-Za-z0-9._%+-]{1,256}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,}\b/g },
     { type: 'SSN', label: 'Social Security number', re: /\b(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}\b/g },
     { type: 'CARD', label: 'Payment card number', re: /\b\d(?:[ -]?\d){12,18}\b/g, check: m => luhn(m.replace(/\D/g, '')) && !/^(\d)\1+$/.test(m.replace(/\D/g, '')) },
     { type: 'PHONE', label: 'Phone number', re: /(?<![\w-])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{3}\)\s?|\d{3}[\s.-])\d{3}[\s.-]\d{4}(?![\w-])/g },
@@ -37,12 +37,12 @@
     { type: 'ADDRESS', label: 'Street address', re: /\b\d{1,5}\s+(?:[A-Z][A-Za-z]+\s){1,3}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl|Terrace|Parkway|Pkwy)\b\.?(?:\s(?:NW|NE|SW|SE|N|S|E|W)\b)?(?:,?\s(?:Apt|Suite|Ste|Unit|#)\.?\s?[\w-]+)?(?:,\s[A-Z][A-Za-z .]{2,25},\s[A-Z]{2}\s\d{5}(?:-\d{4})?)?/gd },
     { type: 'ADDRESS', label: 'Street address', re: /\b\d{1,5}\s+(?:(?!(?:the|a|an|of|to|on|in|at|and|or|people|days|weeks|miles|steps|from|down|up)\b)[a-z]{2,}\s){1,3}(?:street|st|avenue|ave|blvd|boulevard|rd)\b\.?(?=\s*(?:,|\n|$|(?:nw|ne|sw|se)\b))(?:\s(?:nw|ne|sw|se)\b)?(?:,?\s(?:apt|suite|ste|unit|#)\.?\s?[\w-]+)?(?:,\s[a-z][a-z .]{2,25},\s[a-z]{2}\s\d{5}(?:-\d{4})?)?/gdi },
     { type: 'ADDRESS', label: 'Street address', re: /\bP\.?\s?O\.?\s?Box\s+\d+\b/gdi },
-    { type: 'SECRET', label: 'Password or code', re: /\b(?:password|passcode|passwd|pwd|passphrase|pin|pin code|api[ _-]?key|client[ _-]?secret|secret[ _-]?key|access[ _-]?token|cvv2?|cvc)\s*(?:[:=]|\bis\b)?\s*["']?([^\s"',;]{2,}[^\s"',;.)])/gdi, check: m => /\d|[^A-Za-z0-9.()/-]/.test(m) },
+    { type: 'SECRET', label: 'Password or code', re: /\b(?:password|passcode|passwd|pwd|passphrase|pin|pin code|api[ _-]?key|client[ _-]?secret|secret[ _-]?key|access[ _-]?token|cvv2?|cvc)\s*(?:(?:[:=]|\bis\b)\s*)?["']?([^\s"',;]{2,}[^\s"',;.)])/gdi, check: m => /\d|[^A-Za-z0-9.()/-]/.test(m) },
     { type: 'SECRET', label: 'Password or code', re: /[?&](?:token|key|sig|signature|code|auth|access_token|api_key|password|secret)=([^\s&#"']{6,})/gdi },
     { type: 'SSN', label: 'Social Security number', re: /\b(?:ssn|social security)[^\d\n]{0,20}(\d{3}[ -]?\d{2}[ -]?\d{4})\b/gdi },
-    { type: 'DOB', label: 'Date of birth', re: /\b(?:dob|d\.o\.b\.|date of birth|birth ?date|birthday|born)\s*(?:is|on|:)?\s*(\d{1,4}[\/.-]\d{1,2}[\/.-]\d{1,4}|(?:\d{1,2}\s)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s\d{1,2}?(?:,?\s?\d{4})?)/gdi },
+    { type: 'DOB', label: 'Date of birth', re: /\b(?:dob|d\.o\.b\.|date of birth|birth ?date|birthday|born)\s*(?:(?:is|on|:)\s*)?(\d{1,4}[\/.-]\d{1,2}[\/.-]\d{1,4}|(?:\d{1,2}\s)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s\d{1,2}?(?:,?\s?\d{4})?)/gdi },
     { type: 'IBAN', label: 'Bank account (IBAN)', re: /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,3})?\b/gd, check: iban },
-    { type: 'ID', label: 'Account or ID number', re: /\b(?:account|acct|routing|member|membership|policy|passport|licen[cs]e|claim|employee|patient|customer|subscriber|medical record|mrn|tax id|ein|tin|itin)\b\.?(?:\s*(?:number|no|num|id))?\.?\s*(?:#|:|=|is)?\s*#?((?=[A-Z0-9-]*\d{4})[A-Z]{0,4}\d[A-Z0-9-]{3,})\b/gdi, check: m => !/^(?:19|20)\d\d(?:-\d\d){0,2}$/.test(m) },
+    { type: 'ID', label: 'Account or ID number', re: /\b(?:account|acct|routing|member|membership|policy|passport|licen[cs]e|claim|employee|patient|customer|subscriber|medical record|mrn|tax id|ein|tin|itin)\b\.?(?:\s*(?:number|no|num|id))?\.?\s*(?:(?:#|:|=|is)\s*)?#?((?=[A-Z0-9-]*\d{4})[A-Z]{0,4}\d[A-Z0-9-]{3,})\b/gdi, check: m => !/^(?:19|20)\d\d(?:-\d\d){0,2}$/.test(m) },
     { type: 'PHONE', label: 'Phone number', re: /(?<![\w.-])(?:\+?1)?[2-9]\d{2}[2-9]\d{6}(?![\w-])/gd },
     { type: 'IP', label: 'IP address', re: /(?<![\w:])(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}(?![\w:])/gd }
   ];

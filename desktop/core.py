@@ -46,6 +46,14 @@ def out_dir() -> Path:
     return d
 
 
+def key_dir() -> Path:
+    """Keys hold the real names and numbers. Documents is often copied to OneDrive, so they live in a folder that stays on this PC."""
+    base = Path(os.environ["VEIL_OUT"]) if os.environ.get("VEIL_OUT") else Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "share") / "Veil"
+    d = base / "keys"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
 def settings() -> dict:
     try:
         return json.loads((data_dir() / "settings.json").read_text(encoding="utf-8"))
@@ -74,6 +82,23 @@ def save_terms(text: str) -> int:
 
 
 # ---------- reading files
+MOST_UNPACKED = 150 * 1024 * 1024  # a small file can be built to unpack into gigabytes and use up all the memory
+
+
+class TooBig(ValueError):
+    pass
+
+
+def unpack(z: zipfile.ZipFile, names: list[str]) -> list[bytes]:
+    """The named parts of a Word or Excel file, refused if they're absurdly large or carry their own text shortcuts (DTDs)."""
+    if sum(z.getinfo(n).file_size for n in names) > MOST_UNPACKED:
+        raise TooBig("That file is too big once it's unpacked. Split it, or paste the part you need.")
+    out = [z.read(n) for n in names]
+    if any(re.search(rb"<\0?!\0?D\0?O\0?C\0?T\0?Y\0?P\0?E", x) for x in out):  # Word and Excel never write one
+        raise zipfile.BadZipFile("unexpected DOCTYPE")
+    return out
+
+
 def read_docx(path) -> str:
     """Text of a Word file, headers, footers, footnotes and comments included, so nothing private hides there."""
     ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -91,8 +116,8 @@ def read_docx(path) -> str:
         parts = [n for n in names if re.fullmatch(r"word/header\d*\.xml", n)] + ["word/document.xml"] + \
                 [n for n in names if re.fullmatch(r"word/(footer\d*|footnotes|endnotes|comments)\.xml", n)]
         blocks = []
-        for n in parts:
-            ps = paras(z.read(n))
+        for n, xml in zip(parts, unpack(z, parts)):
+            ps = paras(xml)
             if n == "word/document.xml" or any(x.strip() for x in ps):
                 blocks.append("\n".join(ps if n == "word/document.xml" else [x for x in ps if x.strip()]))
     return "\n\n".join(blocks)
@@ -103,15 +128,17 @@ def read_xlsx(path) -> str:
     ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
     with zipfile.ZipFile(path) as z:
         shared = []
-        if "xl/sharedStrings.xml" in z.namelist():
-            for si in ElementTree.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si", ns):
+        have = [n for n in z.namelist() if n in ("xl/sharedStrings.xml", "xl/workbook.xml") or re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n)]
+        xml = dict(zip(have, unpack(z, have)))
+        if "xl/sharedStrings.xml" in xml:
+            for si in ElementTree.fromstring(xml["xl/sharedStrings.xml"]).findall("m:si", ns):
                 shared.append("".join(t.text or "" for t in si.iter("{%s}t" % ns["m"])))
-        titles = [s.get("name") for s in ElementTree.fromstring(z.read("xl/workbook.xml")).iter("{%s}sheet" % ns["m"])]
-        sheets = sorted((n for n in z.namelist() if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n)), key=lambda n: int(re.findall(r"\d+", n)[0]))
+        titles = [s.get("name") for s in ElementTree.fromstring(xml["xl/workbook.xml"]).iter("{%s}sheet" % ns["m"])]
+        sheets = sorted((n for n in have if n.startswith("xl/worksheets/")), key=lambda n: int(re.findall(r"\d+", n)[0]))
         out = []
         for i, n in enumerate(sheets):
             rows = []
-            for row in ElementTree.fromstring(z.read(n)).iter("{%s}row" % ns["m"]):
+            for row in ElementTree.fromstring(xml[n]).iter("{%s}row" % ns["m"]):
                 cells = []
                 for c in row.findall("m:c", ns):
                     v = c.find("m:v", ns)
@@ -133,7 +160,9 @@ def read_any(path: Path) -> str:
             return read_docx(path)
         if ext == ".xlsx":
             return read_xlsx(path)
-    except (zipfile.BadZipFile, KeyError, ElementTree.ParseError):
+    except TooBig:
+        raise
+    except Exception:  # noqa: BLE001  a damaged file can fail in a dozen ways
         raise ValueError(f"{path.name} looks damaged or password-protected, so Veil can't read it.") from None
     if ext in TEXT_TYPES or ext == "":
         data = path.read_bytes()
@@ -182,7 +211,7 @@ def save(name: str, result: dict) -> dict:
     ext = Path(name).suffix.lower()
     safe_ext = ext if ext in TEXT_TYPES else ".txt"
     d = out_dir()
-    safe_path, key_path = d / f"{stem}.safe{safe_ext}", d / f"{stem}.key.json"
+    safe_path, key_path = d / f"{stem}.safe{safe_ext}", key_dir() / f"{stem}.key.json"
     safe_path.write_text(result["safe"], encoding="utf-8")
     key = {"veil": 1, "file": name, "saved": datetime.now().isoformat(timespec="seconds"), "mapping": result["mapping"]}
     key_path.write_text(json.dumps(key, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -190,11 +219,18 @@ def save(name: str, result: dict) -> dict:
 
 
 # ---------- putting them back
+def key_mapping(data) -> dict:
+    """The part of a key file that matters, checked, since the file may come from someone else."""
+    mapping = data.get("mapping", data) if isinstance(data, dict) else None  # Veil's own keys, or .map.json from the command line tool
+    known = mapping.get("byPlaceholder") if isinstance(mapping, dict) else None
+    if not isinstance(known, dict) or not all(isinstance(v, str) for v in known.values()):
+        raise ValueError("That isn't a Veil key file.")
+    return mapping
+
+
 def read_key(path: str | Path) -> dict:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    mapping = data.get("mapping", data)  # key files from Veil, or .map.json from the command line tool
-    if "byPlaceholder" not in mapping:
-        raise ValueError("That isn't a Veil key file.")
+    mapping = key_mapping(data)
     return {"mapping": mapping, "file": data.get("file", Path(path).name), "saved": data.get("saved", "")}
 
 
@@ -219,9 +255,7 @@ def lookup(m: re.Match, mapping: dict) -> tuple[str, str | None]:
 
 
 def check_key(raw: bytes) -> None:
-    data = json.loads(raw.decode("utf-8"))
-    if not isinstance(data, dict) or "byPlaceholder" not in data.get("mapping", data):
-        raise ValueError("That isn't a Veil key file.")
+    key_mapping(json.loads(raw.decode("utf-8")))
 
 
 def restore(text: str, mapping: dict) -> dict:
@@ -250,7 +284,8 @@ def restore(text: str, mapping: dict) -> dict:
 
 def keys_list() -> list[dict]:
     out = []
-    for p in sorted(out_dir().glob("*.key.json"), key=lambda p: p.stat().st_mtime, reverse=True)[:20]:
+    # keys saved by earlier versions are still beside their safe copies in Documents
+    for p in sorted([*key_dir().glob("*.key.json"), *out_dir().glob("*.key.json")], key=lambda p: p.stat().st_mtime, reverse=True)[:20]:
         try:
             k = read_key(p)
             out.append({"path": str(p), "file": k["file"], "saved": k["saved"], "count": len(k["mapping"]["byPlaceholder"])})
@@ -368,7 +403,7 @@ def client_add(name: str) -> dict:
         return {"id": same["id"], "name": same["name"]}
     if (clients_dir() / f"{cid}.json").exists() or not re.search(r"[a-z0-9]", name.lower()):
         # a different client whose name shortens to the same file name must not share its key
-        cid = f"{cid[:50]}-{hashlib.sha1(name.casefold().encode()).hexdigest()[:8]}"
+        cid = f"{cid[:50]}-{hashlib.sha1(name.casefold().encode(), usedforsecurity=False).hexdigest()[:8]}"
     p = clients_dir() / f"{cid}.json"
     if not p.exists():
         p.write_text(json.dumps({"veil": 1, "name": name, "mapping": pg.empty_mapping()}, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -377,6 +412,7 @@ def client_add(name: str) -> dict:
 
 def client_remember(cid: str, mapping: dict) -> None:
     """Adds new stand-ins to the client's key. Existing ones never change."""
+    cid = client_slug(cid)
     d = client_load(cid)
     m = d["mapping"]
     for k, v in mapping["byValue"].items():

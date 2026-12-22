@@ -1,6 +1,6 @@
 const PG = globalThis.PasteGuard;
 const $ = id => document.getElementById(id);
-const RULE_TYPES = ['EMAIL', 'PHONE', 'SECRET', 'SSN', 'CARD', 'IP', 'ADDRESS'];
+const RULE_TYPES = ['EMAIL', 'PHONE', 'SECRET', 'SSN', 'CARD', 'IP', 'ADDRESS', 'DOB', 'IBAN', 'ID'];
 
 let settings;
 let savedTimer;
@@ -57,7 +57,7 @@ async function init() {
   settings.model = settings.model || { on: false, url: 'http://localhost:1234/v1', name: '' };
   $('enabled').checked = settings.enabled !== false;
   document.querySelector(`input[name=mode][value=${settings.mode === 'auto' ? 'auto' : 'review'}]`).checked = true;
-  $('reveal').checked = settings.reveal !== false;
+  $('reveal').checked = settings.reveal === true;
   $('terms').value = settings.terms || '';
   $('ignore').value = settings.ignore || '';
   $('preset').value = settings.model.url || 'auto';

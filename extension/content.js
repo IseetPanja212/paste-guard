@@ -11,7 +11,7 @@
 
   const load = async () => {
     const [{ settings: s }, { mapping: m }] = await Promise.all([chrome.storage.local.get('settings'), chrome.storage.session.get('mapping').catch(() => ({}))]);
-    settings = s || { enabled: true, mode: 'review', reveal: true, rules: true, terms: '', ignore: '', model: { on: false } };
+    settings = s || { enabled: true, mode: 'review', reveal: false, rules: true, terms: '', ignore: '', model: { on: false } };
     mapping = m || PG.emptyMapping();
     scheduleReveal();
   };
@@ -20,7 +20,7 @@
     if (area === 'session' && changes.mapping) mapping = changes.mapping.newValue || PG.emptyMapping();
     scheduleReveal();
   });
-  load();
+  const ready = load();
 
   // ---------- paste ----------
   const editableOf = node => {
@@ -71,7 +71,7 @@
   }
 
   window.addEventListener('paste', async e => {
-    if (!settings?.enabled) return;
+    if (!e.isTrusted || settings?.enabled === false) return; // only the person's own paste, never one the page makes up
     const target = editableOf(e.target);
     const data = e.clipboardData;
     if (!target || !data || data.files?.length) return;
@@ -81,6 +81,8 @@
     e.preventDefault();
     e.stopImmediatePropagation();
     const saved = saveSelection(target);
+    await ready; // a paste in the first moments waits for the settings instead of slipping through
+    if (settings.enabled === false) { insert(target, saved, text); return; }
     const { spans, warning } = await findSpans(text);
 
     if (!spans.length) {
@@ -104,13 +106,13 @@
     });
   }, true);
 
-  // ---------- panel and toast (Shadow DOM so the chat site's CSS can't touch them) ----------
+  // ---------- panel and toast (closed Shadow DOM: the panel lists the private details, so the chat site must not be able to look inside) ----------
   let host, shadow;
   function ensureHost() {
     if (host?.isConnected) return;
     host = document.createElement('paste-guard-ui');
     host.style.cssText = 'all: initial; position: fixed; z-index: 2147483647; right: 20px; bottom: 96px;';
-    shadow = host.attachShadow({ mode: 'open' });
+    shadow = host.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
     style.textContent = `
       .box, .toast { font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #18232f; text-align: left; }
@@ -191,6 +193,7 @@
     });
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
+    // The site's own code can read what's written here, which is why this is off until someone asks for it.
     // Only the text changes, never the page structure, so the chat app keeps working.
     for (const n of nodes) { const v = PG.unmask(n.nodeValue, mapping); if (v !== n.nodeValue) n.nodeValue = v; }
   }

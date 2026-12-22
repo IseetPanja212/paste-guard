@@ -179,7 +179,7 @@ async function openAi(site, name) {
 $('to-chatgpt').onclick = () => openAi('chatgpt', 'ChatGPT');
 $('to-claude').onclick = () => openAi('claude', 'Claude');
 $('copy').onclick = async () => { const r = await api().copy_safe(); const ok = r.ok || await copy(r.text); toast(ok ? 'Safe text copied. Paste it into your AI.' : 'Couldn\'t reach the clipboard. Use Save safe copy instead.'); };
-$('save').onclick = async () => { const r = await api().save_safe(); if (r.error) toast(r.error); else { toast(`Saved the safe copy and its key in Documents\\Veil`, { label: 'Show in folder', run: () => api().reveal(r.safe) }); loadKeys(); } };
+$('save').onclick = async () => { const r = await api().save_safe(); if (r.error) toast(r.error); else { toast(`Saved the safe copy in Documents\\Veil. Its key stays in a private folder on this PC`, { label: 'Show in folder', run: () => api().reveal(r.safe) }); loadKeys(); } };
 
 // ---------- putting details back
 function keyOptions() {

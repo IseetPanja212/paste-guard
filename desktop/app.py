@@ -13,6 +13,7 @@ import traceback
 from pathlib import Path
 
 import core
+import guard
 
 UI = core.HERE / "ui" / "index.html"
 
@@ -185,8 +186,8 @@ class Api:
         return self._hide()
 
     def key_dropped(self, name: str, data: str) -> dict:
-        """A key file dropped on the window is copied into Documents\\Veil, then used."""
-        dest = core.out_dir() / core.re.sub(r'[<>:"/\\|?*]+', " ", Path(name).name)
+        """A key file dropped on the window is copied into Veil's own key folder, then used."""
+        dest = core.key_dir() / core.re.sub(r'[<>:"/\\|?*]+', " ", Path(name).name)
         raw = base64.b64decode(data)
         try:
             core.check_key(raw)
@@ -254,7 +255,7 @@ class Api:
     def open_key(self, path: str | None = None):
         if not path:
             import webview
-            files = self._window.create_file_dialog(webview.OPEN_DIALOG, directory=str(core.out_dir()), file_types=("Veil key (*.key.json;*.map.json)", "All files (*.*)"))
+            files = self._window.create_file_dialog(webview.OPEN_DIALOG, directory=str(core.key_dir()), file_types=("Veil key (*.key.json;*.map.json)", "All files (*.*)"))
             if not files:
                 return None
             path = files[0]
@@ -280,7 +281,7 @@ class Api:
 
     def reveal(self, path: str) -> bool:
         if sys.platform == "win32":
-            subprocess.Popen(["explorer", "/select,", os.path.normpath(path)])
+            subprocess.Popen([guard.explorer(), "/select,", os.path.normpath(path)])
         return True
 
 
@@ -326,6 +327,10 @@ def smoke_test() -> int:
                     result["code"] = 0
                     break
             log(f"smoke: marks and chips={n}")
+            if result["code"] == 0:
+                home = guard.still_home(window)
+                log(f"smoke: refused to open another web page: {home}")
+                result["code"] = 0 if home else 4
         except Exception as e:  # noqa: BLE001
             log(f"smoke: {e}")
         finally:
@@ -333,7 +338,7 @@ def smoke_test() -> int:
             log(f"smoke: done, exit {result['code']}")
             os._exit(result["code"])
 
-    api._window = webview.create_window("Veil", url=str(UI), js_api=api, width=1360, height=860)
+    api._window = guard.lock(webview.create_window("Veil", url=str(UI), js_api=api, width=1360, height=860))
     log("smoke: window created")
     for name in ("shown", "before_load", "loaded"):
         def noted(name=name):
@@ -353,7 +358,7 @@ def main() -> int:
     import webview
     api = Api(args[0] if args else None)
     bg = "#0d1015" if core.system_theme() == "dark" else "#dfe4ea"
-    api._window = webview.create_window("Veil", url=str(UI), js_api=api, width=1380, height=860, min_size=(1080, 640), background_color=bg)
+    api._window = guard.lock(webview.create_window("Veil", url=str(UI), js_api=api, width=1380, height=860, min_size=(1080, 640), background_color=bg))
     start_window()
     return 0
 

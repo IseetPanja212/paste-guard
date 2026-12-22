@@ -57,3 +57,11 @@ test('reads model replies', () => {
   assert.deepEqual(PG.parseEntities('nope'), []);
   assert.equal(PG.modelMessages('x')[1].content, 'x');
 });
+
+test('no text freezes the detectors', () => {
+  for (const text of ['account' + ' '.repeat(40000), 'born ' + ' '.repeat(40000), 'a.'.repeat(20000), 'x@' + 'a-'.repeat(20000)]) {
+    const began = Date.now();
+    PG.detect(text);
+    assert.ok(Date.now() - began < 1500, text.slice(0, 8));
+  }
+});
