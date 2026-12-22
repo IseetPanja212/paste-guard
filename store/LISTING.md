@@ -29,37 +29,52 @@ Upload `Veil.msix`. Desktop only.
 ## Store listing (English, United States)
 **Short description**
 
-> Hide names and private details in a file before you give it to an AI, then put them back in the reply.
+> Use AI on private files without giving away the names. Veil hides them, then puts them back in the answer.
 
 **Description**
 
 ```
+Use AI on private files without giving away the names.
+
 Veil Text makes a safe copy of a file or some text before you paste it into an AI chat. Names, emails, phone numbers, addresses, account numbers and passwords become stand-ins like PERSON_1. When the AI replies, Veil puts the real details back.
 
-No detector is perfect, and Veil can miss an unusual name. Always read the safe copy before you paste it.
+First time here? A one-minute tour takes a sample note there and back, so you can see it work before you open a file of your own.
 
-What you get:
-Your original behind frosted glass, with a lens to peek through, beside exactly what the AI will see.
-A list of everything hidden. Show an item again or hide something extra with one click.
-Your own always-hide list for clients, projects and code names.
-One key per client, so the same client keeps the same stand-in in every file and chat.
-A button that copies the safe text and opens a new AI chat in your browser.
+See exactly what the AI will see
+Your original sits behind frosted glass, next to the safe copy. Move your mouse over it to peek.
 
-It reads text, Markdown, CSV, Word and Excel files. In Word files it checks headers, footers and comments too.
+You have the last word
+Look through everything Veil hid. Show an item again, or hide something extra, with one click.
 
-Finding and hiding happens on your computer, with no AI and no internet. There is no account, no server and no tracking.
+Tell it once
+Add clients, projects and code names to your always-hide list. Give each client a key and they keep the same stand-in in every file and chat.
 
-Veil saves a key that matches stand-ins to the real details. Keys are stored inside the app, so uninstalling it removes them. Put your details back before you uninstall. Anyone who uses your Windows account can open them.
+Straight to your AI
+One button copies the safe text and opens ChatGPT or Claude in your browser.
+
+Please read the safe copy before you paste it. No detector is perfect, and Veil can miss an unusual name.
+
+Works with text, Markdown, CSV, Word and Excel files. In Word files it checks headers, footers and comments too.
+
+Finding and hiding happens on your computer, with no AI and no internet. No account, no server, no tracking.
+
+Good to know: Veil saves a key that matches stand-ins to the real details. Keys are stored inside the app, so uninstalling it removes them. Put your details back before you uninstall. Anyone who uses your Windows account can open them.
+
+Veil is an independent project. It isn't made or endorsed by OpenAI or Anthropic.
 ```
 
 **Product features** (one per box)
 
-- Hides names, contact details, account numbers and passwords
-- Puts the real details back into the AI's reply
-- Reads text, CSV, Word and Excel files
-- Your own always-hide list
-- The same stand-ins for the same client every time
-- Works on your computer, with no account
+- Ask AI about real work without sharing real names
+- Get your answer back with the real details in place
+- Catch names, contact details, account numbers and passwords in seconds
+- See exactly what the AI will see before you send it
+- You have the last word: show or hide anything with one click
+- Tell it once: your always-hide list remembers clients and code names
+- Keep the same stand-ins for the same client, every time
+- Bring your files as they are: text, CSV, Word and Excel
+- New here? A one-minute tour gets you going
+- Private by design: it all happens on your computer, with no account
 
 **Search terms** (one per box)
 
@@ -73,10 +88,11 @@ Veil saves a key that matches stand-ins to the real details. Keys are stored ins
 
 **Screenshots**, from `store/listing`, with captions
 
-1. `1-hide-details.png`: Your file, and exactly what the AI will see
-2. `2-day-look.png`: The day look
-3. `3-put-them-back.png`: The AI's reply with the real details back
-4. `4-always-hide.png`: Your own list of things to hide
+1. `1-hide-details.png`: Your file on the left, what the AI sees on the right
+2. `2-first-tour.png`: New here? Learn it in a minute
+3. `3-put-them-back.png`: The answer comes back with the real names in place
+4. `4-always-hide.png`: Tell it once and it never forgets a client
+5. `5-day-look.png`: Prefer it bright? Switch to the day look
 
 **Store logos:** `box-art-1080x1080.png`, `poster-720x1080.png`, `logo-300x300.png`
 
@@ -84,4 +100,4 @@ Veil saves a key that matches stand-ins to the real details. Keys are stored ins
 
 ## Notes for certification
 
-> No sign-in needed. Open the app and press "Try it on a sample". Press "Copy safe text", then choose "Put them back" on the left, paste text containing [PERSON_1] and [CLIENT_1], and press "Put details back". The ChatGPT and Claude buttons only open those sites in the default browser. The app contains no AI.
+> No sign-in needed. The first launch offers a one-minute tour on a built-in sample note: press "Show me" and follow the steps to hide the details and put them back. To skip it, choose "Skip", then press "Try it on a sample". The tour shows once and can be replayed from the sidebar. The ChatGPT and Claude buttons only open those sites in the default browser. The app contains no AI and works offline.

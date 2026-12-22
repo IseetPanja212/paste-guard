@@ -6,6 +6,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
@@ -64,6 +65,24 @@ class Desktop(unittest.TestCase):
         cli_map.write_text(json.dumps({"byValue": {}, "byPlaceholder": {"[CLIENT_1]": "Acme"}, "counters": {}}), encoding="utf-8")
         self.assertEqual(api.restore("[CLIENT_1]!", str(cli_map))["text"], "Acme!")
         self.assertIn("error", api.restore("x", str(cli_map.with_name("nope.json"))))
+
+
+class FirstRun(unittest.TestCase):
+    def setUp(self):
+        for f in ("settings.json", "always-hide.txt"):
+            (core.data_dir() / f).unlink(missing_ok=True)
+        for p in [mock.patch.object(core, "keys_list", return_value=[]), mock.patch.object(core, "clients", return_value=[])]:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_walkthrough_shows_once(self):
+        self.assertTrue(app.Api().get_state()["first"])
+        app.Api().toured()
+        self.assertFalse(app.Api().get_state()["first"])
+
+    def test_people_already_using_it_are_left_alone(self):
+        app.Api().save_terms("Acme = CLIENT")
+        self.assertFalse(app.Api().get_state()["first"])
 
 
 if __name__ == "__main__":

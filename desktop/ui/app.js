@@ -21,7 +21,8 @@ const mock = (() => {
   let clients = [{ id: 'northwind-health', name: 'Northwind Health', count: 6 }], client = '';
   let keep = [], terms = 'Northwind Health = CLIENT\nProject Falcon = PROJECT\nDana Whitfield = PERSON';
   return {
-    async get_state() { return { theme: 'system', system: 'night', clients, client, terms, keys: [{ path: 'kickoff-notes.key.json', file: 'kickoff-notes.docx', saved: '2026-12-21T19:40:00', count: 6 }] }; },
+    async get_state() { return { theme: 'system', system: 'night', clients, client, terms, keys: [{ path: 'kickoff-notes.key.json', file: 'kickoff-notes.docx', saved: '2026-12-21T19:40:00', count: 6 }], first: new URLSearchParams(location.search).has('first') }; },
+    async toured() { return true; },
     async open_dialog() { keep = []; return hide(keep); }, async open_path() { keep = []; return hide(keep); }, async open_sample() { keep = []; return hide(keep); },
     async hide_text(t) { keep = []; return hide(keep); }, async keep_visible(v) { keep.push(v); return hide(keep); }, async hide_again(v) { keep = keep.filter((x) => x !== v); return hide(keep); },
     async copy_safe() { return { ok: false, text: hide(keep).safe }; }, async save_safe() { return { safe: 'Documents\\Veil\\kickoff-notes.safe.txt', key: 'Documents\\Veil\\kickoff-notes.key.json' }; },
@@ -251,11 +252,12 @@ async function start() {
   S.pref = st.theme || 'system'; S.system = st.system === 'light' ? 'day' : 'night'; applyTheme();
   $('terms').value = st.terms || ''; $('n-terms').textContent = (st.terms || '').split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).length || '';
   S.keys = st.keys || []; S.clients = st.clients || []; S.client = st.client || ''; renderClients(); renderKeys(); go('hide'); showEmpty();
+  if (st.first) { Tour.welcome(); api().toured(); }
   if (st.start) run(Promise.resolve(st.start));
   else if (new URLSearchParams(location.search).has('sample')) $('sample').click();
 }
 // Start once Python's side is really there, however long that takes, and try again if the first call fails
 (function boot() {
-  if (inApp && !bridge()) { setTimeout(boot, 50); return; }
+  if (typeof Tour === 'undefined' || (inApp && !bridge())) { setTimeout(boot, 50); return; }
   start().then(() => { window.appReady = true; window.appReadyAt = Date.now(); }).catch((e) => { console.error(e); start.done = false; setTimeout(boot, 500); });
 })();

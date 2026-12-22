@@ -29,6 +29,8 @@ People paste real work into AI chat tools every day: client emails, meeting note
 
 [Download Veil.exe](https://github.com/IseetPanja212/veil/releases/latest/download/Veil.exe) and open it. Drop in a text, Markdown, CSV, Word or Excel file, or paste text. Names, emails, phone numbers, addresses, card numbers and keys become stand-ins like PERSON_1. Your original sits behind frosted glass, and you can move over it to peek, or hover a stand-in to see what it replaced. Copy the safe text into your AI, then paste its reply under "Put them back" to get the real details back. Safe copies are saved in Documents\Veil. Their keys, which hold the real values, stay in `%LOCALAPPDATA%\Veil\keys`, because Documents is often copied to OneDrive. Add project names and anything else that's yours under "Always hide".
 
+The first time you open it, a one-minute tour walks you through a sample note, from hiding the details to putting them back. It shows once, and "Take the one-minute tour" in the sidebar brings it back.
+
 - **Finds names without being told.** Built-in name lists (US Census and others) plus the words around a name ("Dr.", "Hi", "From:", "LLC") pick out people and companies, with no AI model and no internet. Once it knows "Dana Whitfield", a later "Dana" becomes `[PERSON_1_FIRST]`, so the AI still knows who is who. On 40 varied names it had never been tested on, it hid 39. It can miss an unusual name, so read the safe copy before you paste it.
 - **Asks when it isn't sure.** Phrases that might be private show up under "Still visible", with a Hide button for this file and an Always button for every file.
 - **Hides what follows a label:** passwords, PINs, account and policy numbers, dates of birth, IBANs.
