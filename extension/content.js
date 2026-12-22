@@ -115,23 +115,23 @@
     shadow = host.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
     style.textContent = `
-      .box, .toast { font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #18232f; text-align: left; }
+      .box, .toast { font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #141a22; text-align: left; }
       .box *, .toast * { font-family: inherit; }
       .box { width: 410px; max-width: calc(100vw - 40px); background: #fff; border: 1px solid #d4dbe3; border-radius: 12px; box-shadow: 0 12px 40px rgba(16,32,48,.22); overflow: hidden; }
-      .head { background: #173a5e; color: #fff; padding: 11px 14px; display: flex; gap: 8px; align-items: center; }
+      .head { background: #141a22; color: #fff; padding: 11px 14px; display: flex; gap: 8px; align-items: center; }
       .head b { font-size: 14px; } .head span { color: #c4d4e4; font-size: 12px; margin-left: auto; }
       .body { padding: 10px 14px; max-height: 300px; overflow: auto; }
       .warn { background: #fff6dd; color: #6b5200; font-size: 12px; padding: 6px 8px; border-radius: 6px; margin-bottom: 8px; }
       label { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: start; padding: 6px 0; border-bottom: 1px solid #eef1f4; cursor: pointer; }
       label:last-child { border-bottom: 0; }
-      input { margin: 3px 0 0; accent-color: #173a5e; }
+      input { margin: 3px 0 0; accent-color: #2c4f93; }
       .val { word-break: break-word; } .kind { display: block; font-size: 11px; color: #66737f; }
-      .ph { font: 12px ui-monospace, Menlo, monospace; color: #2f6f4e; background: #e6f4ec; padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
+      .ph { font: 12px ui-monospace, Menlo, monospace; color: #fbfcfd; background: #141a22; padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
       .foot { display: flex; gap: 8px; padding: 10px 14px; border-top: 1px solid #e3e8ed; background: #f8fafb; }
-      button { font: inherit; font-size: 13px; font-weight: 600; border-radius: 7px; padding: 7px 12px; cursor: pointer; border: 1px solid #173a5e; background: #fff; color: #173a5e; white-space: nowrap; }
-      button.go { background: #173a5e; color: #fff; margin-right: auto; }
-      button:focus-visible { outline: 2px solid #3b78b5; outline-offset: 2px; }
-      .toast { background: #173a5e; color: #fff; padding: 10px 14px; border-radius: 10px; box-shadow: 0 8px 28px rgba(16,32,48,.25); max-width: 380px; font-size: 13px; }`;
+      button { font: inherit; font-size: 13px; font-weight: 600; border-radius: 7px; padding: 7px 12px; cursor: pointer; border: 1px solid #141a22; background: #fff; color: #141a22; white-space: nowrap; }
+      button.go { background: #2c4f93; border-color: #2c4f93; color: #fff; margin-right: auto; }
+      button:focus-visible { outline: 2px solid #2c4f93; outline-offset: 2px; }
+      .toast { background: #141a22; color: #fff; padding: 10px 14px; border-radius: 10px; box-shadow: 0 8px 28px rgba(16,32,48,.25); max-width: 380px; font-size: 13px; }`;
     shadow.append(style);
     document.documentElement.append(host);
   }
