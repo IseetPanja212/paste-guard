@@ -252,7 +252,7 @@ async function start() {
   S.pref = st.theme || 'system'; S.system = st.system === 'light' ? 'day' : 'night'; applyTheme();
   $('terms').value = st.terms || ''; $('n-terms').textContent = (st.terms || '').split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).length || '';
   S.keys = st.keys || []; S.clients = st.clients || []; S.client = st.client || ''; renderClients(); renderKeys(); go('hide'); showEmpty();
-  if (st.first) { Tour.welcome(); api().toured(); }
+  if (st.first) { Intro.play(() => Tour.welcome()); api().toured(); }
   if (st.start) run(Promise.resolve(st.start));
   else if (new URLSearchParams(location.search).has('sample')) $('sample').click();
 }
