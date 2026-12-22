@@ -27,6 +27,14 @@ def log(msg: str) -> None:
 LAUNCH_LIMIT = 15  # seconds from double-click to usable, on a slow build server
 
 
+def start_window(*args) -> None:
+    """Opens the window. The browser part keeps its files between launches, because building them from nothing each time is slow."""
+    import webview
+    store = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "Veil", "window")
+    webview.start(*args, gui="edgechromium" if sys.platform == "win32" else None, private_mode=False, storage_path=store,
+                  debug=bool(os.environ.get("VEIL_DEBUG")))
+
+
 class Api:
     def __init__(self, start: str | None = None):
         self._window = None  # the underscore matters: pywebview walks every public attribute at launch, and walking a window freezes it
@@ -304,6 +312,8 @@ def smoke_test() -> int:
                 ready = window.evaluate_js("window.appReady === true")
                 time.sleep(0.05)
             took = time.time() - began
+            t = window.evaluate_js("({page: performance.timeOrigin, parsed: performance.timing.domContentLoadedEventEnd, ready: window.appReadyAt || 0})") or {}
+            log("smoke: seconds after launch: " + ", ".join(f"{k} {v / 1000 - began:.1f}" for k, v in t.items() if v))
             log(f"smoke: ready to use {took:.1f} seconds after launch (limit {LAUNCH_LIMIT})")
             if not ready or took > LAUNCH_LIMIT:
                 log("smoke: too slow to launch")
@@ -325,9 +335,12 @@ def smoke_test() -> int:
 
     api._window = webview.create_window("Veil", url=str(UI), js_api=api, width=1360, height=860)
     log("smoke: window created")
+    for name in ("shown", "before_load", "loaded"):
+        def noted(name=name):
+            log(f"smoke: {name} at {time.time() - began:.1f}")
+        setattr(api._window.events, name, getattr(api._window.events, name) + noted)
     threading.Timer(90, lambda: (log("smoke: gave up after 90 seconds"), os._exit(3))).start()
-    import tempfile
-    webview.start(run, api._window, gui="edgechromium" if sys.platform == "win32" else None, private_mode=True, storage_path=tempfile.mkdtemp())
+    start_window(run, api._window)
     return result["code"]
 
 
@@ -341,7 +354,7 @@ def main() -> int:
     api = Api(args[0] if args else None)
     bg = "#0d1015" if core.system_theme() == "dark" else "#dfe4ea"
     api._window = webview.create_window("Veil", url=str(UI), js_api=api, width=1380, height=860, min_size=(1080, 640), background_color=bg)
-    webview.start(gui="edgechromium" if sys.platform == "win32" else None, debug=bool(os.environ.get("VEIL_DEBUG")))
+    start_window()
     return 0
 
 
