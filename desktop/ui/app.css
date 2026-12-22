@@ -75,3 +75,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 [data-view=hide] .copybar .btn{padding:0 13px}
 #copy .ic{display:none}
 .copybar{flex-wrap:nowrap}
+/* things Veil wasn't sure about */
+.maybe{margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,#e9a23b 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#e9a23b 55%,transparent)}
+.maybe[hidden]{display:none}
+.maybe h3{margin:0;font-size:14px}.maybe p{margin:2px 0 8px;font-size:12.5px;color:var(--mut)}
+.mb{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13.5px}.mb span{flex:1;min-width:0;overflow-wrap:anywhere}
+.mb .link{font-size:12.5px}

@@ -30,6 +30,12 @@ def _luhn(digits: str) -> bool:
     return total % 10 == 0
 
 
+def _iban(value: str) -> bool:
+    """The check digits every IBAN carries."""
+    v = re.sub(r"\s", "", value)
+    return 15 <= len(v) <= 34 and int("".join(str(int(c, 36)) for c in v[4:] + v[:4])) % 97 == 1
+
+
 A = re.ASCII
 RULES = [
     ("SECRET", "API key or token", re.compile(r"\b(?:sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})", A), None),
@@ -41,10 +47,29 @@ RULES = [
     ("PHONE", "Phone number", re.compile(r"(?<![\w])\+\d{1,3}(?:[\s.-]?\d{2,4}){3,5}(?![\w])", A), None),
     ("IP", "IP address", re.compile(r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b", A),
      lambda m: m not in ("0.0.0.0", "127.0.0.1")),
-    ("ADDRESS", "Street address", re.compile(r"\b\d{1,5}\s+(?:[A-Z][A-Za-z]+\s){1,3}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl|Terrace|Parkway|Pkwy)\b\.?(?:,?\s(?:Apt|Suite|Unit|#)\s?[\w-]+)?", A), None),
+    ("ADDRESS", "Street address", re.compile(r"\b\d{1,5}\s+(?:[A-Z][A-Za-z]+\s){1,3}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl|Terrace|Parkway|Pkwy)\b\.?(?:\s(?:NW|NE|SW|SE|N|S|E|W)\b)?(?:,?\s(?:Apt|Suite|Ste|Unit|#)\.?\s?[\w-]+)?(?:,\s[A-Z][A-Za-z .]{2,25},\s[A-Z]{2}\s\d{5}(?:-\d{4})?)?", A), None),
+    ("ADDRESS", "Street address", re.compile(r"\b\d{1,5}\s+(?:(?!(?:the|a|an|of|to|on|in|at|and|or|people|days|weeks|miles|steps|from|down|up)\b)[a-z]{2,}\s){1,3}(?:street|st|avenue|ave|blvd|boulevard|rd)\b\.?(?=\s*(?:,|\n|$|(?:nw|ne|sw|se)\b))(?:\s(?:nw|ne|sw|se)\b)?(?:,?\s(?:apt|suite|ste|unit|#)\.?\s?[\w-]+)?(?:,\s[a-z][a-z .]{2,25},\s[a-z]{2}\s\d{5}(?:-\d{4})?)?", A | re.I), None),
+    ("ADDRESS", "Street address", re.compile(r"\bP\.?\s?O\.?\s?Box\s+\d+\b", A | re.I), None),
+    # values that follow a label
+    ("SECRET", "Password or code", re.compile(r"\b(?:password|passcode|passwd|pwd|passphrase|pin|pin code|api[ _-]?key|client[ _-]?secret|secret[ _-]?key|access[ _-]?token|cvv2?|cvc)\s*(?:[:=]|\bis\b)?\s*[\"']?([^\s\"',;]{2,}[^\s\"',;.)])", A | re.I),
+     lambda m: bool(re.search(r"\d|[^A-Za-z0-9.()/-]", m, A))),
+    ("SECRET", "Password or code", re.compile(r"[?&](?:token|key|sig|signature|code|auth|access_token|api_key|password|secret)=([^\s&#\"']{6,})", A | re.I), None),
+    ("SSN", "Social Security number", re.compile(r"\b(?:ssn|social security)[^\d\n]{0,20}(\d{3}[ -]?\d{2}[ -]?\d{4})\b", A | re.I), None),
+    ("DOB", "Date of birth", re.compile(r"\b(?:dob|d\.o\.b\.|date of birth|birth ?date|birthday|born)\s*(?:is|on|:)?\s*(\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}|(?:\d{1,2}\s)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s\d{1,2}?(?:,?\s?\d{4})?)", A | re.I), None),
+    ("IBAN", "Bank account (IBAN)", re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,3})?\b", A), lambda m: _iban(m)),
+    ("ID", "Account or ID number", re.compile(r"\b(?:account|acct|routing|member|membership|policy|passport|licen[cs]e|claim|employee|patient|customer|subscriber|medical record|mrn|tax id|ein|tin|itin)\b\.?(?:\s*(?:number|no|num|id))?\.?\s*(?:#|:|=|is)?\s*#?((?=[A-Z0-9-]*\d{4})[A-Z]{0,4}\d[A-Z0-9-]{3,})\b", A | re.I),
+     lambda m: not re.fullmatch(r"(?:19|20)\d\d(?:-\d\d){0,2}", m)),
+    ("PHONE", "Phone number", re.compile(r"(?<![\w.-])(?:\+?1)?[2-9]\d{2}[2-9]\d{6}(?![\w-])", A), None),
+    ("IP", "IP address", re.compile(r"(?<![\w:])(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}(?![\w:])", A), None),
 ]
 LABELS = {t: label for t, label, _, _ in RULES} | {"PERSON": "Person", "ORG": "Organization", "TERM": "Your term"}
-PH_RE = re.compile(r"\[\s*([A-Z][A-Z0-9_]*?)[_ ](\d+)\s*\]")
+# [PERSON_1], [PERSON 1] and the short forms [PERSON_1_FIRST], [PERSON_1_LAST], [CLIENT_1_SHORT]
+PH_RE = re.compile(r"\[\s*([A-Z][A-Z0-9_]*?)[_ ](\d+)(?:[_ ](FIRST|LAST|SHORT))?\s*\]")
+
+
+def placeholder(m: re.Match) -> str:
+    """The form keys use for a stand-in found by PH_RE."""
+    return f"[{m.group(1)}_{m.group(2)}{'_' + m.group(3) if m.group(3) else ''}]"
 
 
 def _norm_key(s: str) -> str:
@@ -79,10 +104,11 @@ def detect(text: str, terms: list[dict] | None = None, ignore: list[str] | None 
     for typ, _, rx, check in RULES:
         if rules is not None and typ not in rules:
             continue
+        g = 1 if rx.groups else 0  # rules with a label hide only the value after it
         for m in rx.finditer(text):
-            if check and not check(m.group(0)):
+            if check and not check(m.group(g)):
                 continue
-            found.append({"start": m.start(), "end": m.end(), "type": typ, "value": m.group(0), "source": "rule", "rank": 1})
+            found.append({"start": m.start(g), "end": m.end(g), "type": typ, "value": m.group(g), "source": "rule", "rank": 1})
     for e in entities or []:
         v, typ = str(e.get("text", "")).strip(), str(e.get("type", "")).upper()
         if len(v) < 2 or typ not in ("PERSON", "ORG"):
@@ -92,9 +118,11 @@ def detect(text: str, terms: list[dict] | None = None, ignore: list[str] | None 
 
     skip = {_norm_key(s) for s in ignore or []}
     kept: list[dict] = []
+    covered = bytearray(len(text))
     for f in sorted((f for f in found if _norm_key(f["value"]) not in skip),
                     key=lambda f: (f["rank"], -(f["end"] - f["start"]), f["start"])):
-        if not any(f["start"] < k["end"] and k["start"] < f["end"] for k in kept):
+        if not any(covered[f["start"]:f["end"]]):
+            covered[f["start"]:f["end"]] = b"\1" * (f["end"] - f["start"])
             kept.append(f)
     return sorted(kept, key=lambda f: f["start"])
 
@@ -103,29 +131,70 @@ def empty_mapping() -> dict:
     return {"byValue": {}, "byPlaceholder": {}, "counters": {}}
 
 
+def _new_placeholder(mapping: dict, typ: str, value: str, text: str) -> str:
+    n = mapping["counters"].get(typ, 0) + 1
+    while f"[{typ}_{n}]" in text:  # the text already contains this stand-in, so don't reuse it
+        n += 1
+    mapping["counters"][typ] = n
+    ph = f"[{typ}_{n}]"
+    mapping["byValue"][typ + "|" + _norm_key(value)] = ph
+    mapping["byPlaceholder"][ph] = value
+    return ph
+
+
 def mask(text: str, spans: list[dict], mapping: dict | None = None) -> tuple[str, list[dict], dict]:
+    """Swaps each span for its stand-in. A span with "of" and "suffix" is a short form of a name already hidden.
+
+    Adds "ph" to every span, so callers can show which stand-in went where."""
     mapping = mapping if mapping is not None else empty_mapping()
-    out, pos, items = [], 0, []
+    out, pos, items, listed = [], 0, [], set()
+    for s in sorted(spans, key=lambda s: bool(s.get("of"))):  # full names first, so short forms can point at them
+        if s.get("of"):
+            base = mapping["byValue"].get(s["type"] + "|" + _norm_key(s["of"])) or _new_placeholder(mapping, s["type"], s["of"], text)
+            s["ph"] = f"{base[:-1]}_{s['suffix']}]"
+            mapping["byPlaceholder"].setdefault(s["ph"], s["value"])
     for s in spans:
-        key = s["type"] + "|" + _norm_key(s["value"])
-        ph = mapping["byValue"].get(key)
-        if not ph:
-            n = mapping["counters"].get(s["type"], 0) + 1
-            mapping["counters"][s["type"]] = n
-            ph = f"[{s['type']}_{n}]"
-            mapping["byValue"][key] = ph
-            mapping["byPlaceholder"][ph] = s["value"]
-        out.append(text[pos:s["start"]] + ph)
+        if not s.get("of"):
+            s["ph"] = mapping["byValue"].get(s["type"] + "|" + _norm_key(s["value"])) or _new_placeholder(mapping, s["type"], s["value"], text)
+        out.append(text[pos:s["start"]] + s["ph"])
         pos = s["end"]
-        if not any(i["placeholder"] == ph for i in items):
-            items.append({"placeholder": ph, "value": s["value"], "type": s["type"]})
+        if s["ph"] not in listed:
+            listed.add(s["ph"])
+            items.append({"placeholder": s["ph"], "value": s["value"], "type": s["type"]})
     return "".join(out) + text[pos:], items, mapping
 
 
 def unmask(text: str, mapping: dict | None) -> str:
     if not mapping:
         return text
-    return PH_RE.sub(lambda m: mapping["byPlaceholder"].get(f"[{m.group(1)}_{m.group(2)}]", m.group(0)), text)
+    return PH_RE.sub(lambda m: mapping["byPlaceholder"].get(placeholder(m), m.group(0)), text)
+
+
+def hide_names(text: str, spans: list[dict], ignore: list[str] | None = None, mapping: dict | None = None) -> tuple[list[dict], list[str]]:
+    """Adds people and organizations to the spans detect() found, plus short forms of every name.
+
+    Also returns phrases that might be private, for a person to look at."""
+    import name_finder
+    skip = {_norm_key(x) for x in ignore or []}
+    taken = [(s["start"], s["end"]) for s in spans]
+    r = name_finder.find(text, taken)
+    new = [dict(s, source="names", rank=2) for s in r["spans"] if _norm_key(s["value"]) not in skip]
+    spans = spans + new
+    kinds = set(LABELS) - {"PERSON", "ORG", "TERM"}
+    full = [(s["type"], s["value"]) for s in spans if s["type"] not in kinds]
+    for key in (mapping or {}).get("byValue", {}):  # people this client's key already knows
+        typ, value = key.split("|", 1)
+        if typ not in kinds:
+            full.append((typ, mapping["byPlaceholder"].get(mapping["byValue"][key], value)))
+    # a lone "Dana" that name_finder.find() took as its own person becomes a short form when we know the full name
+    lone = [s for s in new if s["type"] == "PERSON" and " " not in s["value"]]
+    others = [s for s in spans if s not in lone]
+    short = name_finder.aliases(text, list(dict.fromkeys((t, v) for t, v in full if " " in v)), [(s["start"], s["end"]) for s in others])
+    short = [dict(s, source="names", rank=2) for s in short if _norm_key(s["value"]) not in skip]
+    covered = {(s["start"], s["end"]) for s in short}
+    lone = [s for s in lone if (s["start"], s["end"]) not in covered]
+    spans = sorted(others + short + lone, key=lambda s: s["start"])
+    return spans, [m for m in r["maybe"] if _norm_key(m) not in skip]
 
 
 # ---------- command line ----------
@@ -138,6 +207,11 @@ def cmd_mask(args) -> int:
     ignore = args.ignore.read_text(encoding="utf-8").splitlines() if args.ignore else []
     mapping = json.loads(args.map.read_text(encoding="utf-8")) if args.map and args.map.exists() else empty_mapping()
     total = []
+
+    def spans_for(t: str) -> list[dict]:
+        spans = detect(t, terms, ignore)
+        return hide_names(t, spans, ignore, mapping)[0] if args.names else spans
+
     src: Path = args.file
     out = _out_path(src, "masked", args.out)
 
@@ -157,13 +231,13 @@ def cmd_mask(args) -> int:
         for row in rows[1:]:
             for i in idx:
                 if i < len(row) and row[i]:
-                    row[i], items, mapping = mask(row[i], detect(row[i], terms, ignore), mapping)
+                    row[i], items, mapping = mask(row[i], spans_for(row[i]), mapping)
                     total += items
         with out.open("w", newline="", encoding="utf-8") as fh:
             csv.writer(fh).writerows(rows)
     else:
         text = src.read_text(encoding="utf-8", errors="replace")
-        masked, total, mapping = mask(text, detect(text, terms, ignore), mapping)
+        masked, total, mapping = mask(text, spans_for(text), mapping)
         out.write_text(masked, encoding="utf-8")
 
     map_path = args.map or src.with_name(f"{src.stem}.map.json")
@@ -196,6 +270,7 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--ignore", type=Path, help="values to never hide, one per line")
     m.add_argument("--columns", help="CSV only: comma-separated columns to scrub (default: all)")
     m.add_argument("--map", type=Path, help="placeholder map to write, or to reuse so placeholders stay the same across files")
+    m.add_argument("--names", action="store_true", help="also find names of people and organizations, using the built-in name lists")
     m.add_argument("--out", type=Path)
     r = sub.add_parser("restore", help="put real values back into text that has placeholders")
     r.add_argument("file", type=Path)

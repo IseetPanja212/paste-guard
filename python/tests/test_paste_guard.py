@@ -21,6 +21,10 @@ CASES = [
     "Tokens: AKIAABCDEFGHIJKLMNOP and ghp_abcdefghijklmnopqrstuvwxyz0123456789 and eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0.abcdefghijk",
     "Caf\u00e9 owner Ren\u00e9e at 12 Main St. and r\u00e9n\u00e9e@caf\u00e9.com; 127.0.0.1 is localhost; 0000 0000 0000 0000",
     "Priya Shah from Northwind asked Dev to send the deck.",
+    "Login: jsmith / password: Winter2026! (reset it). The password is required. PIN 4821, CVV 123. https://x.io/r?token=abc123def&u=1",
+    "SSN is 123 45 6789, DOB 03/14/1986, born on March 3, 1990. Account number: 00452197731, MRN 8841207, passport no. X1234567, policy 2026-12-14.",
+    "IBAN GB29 NWBK 6016 1331 9268 19 not GB29 NWBK 6016 1331 9268 18. Call 2015550148. 1600 pennsylvania ave nw, Apt 4B. 3 people on the way, 10 miles down the road.",
+    "Send to 41 Harbor Street, Jersey City, NJ 07302 or P.O. Box 221. 2001:0db8:85a3:0000:0000:8a2e:0370:7334. The template says [EMAIL_1]; mine is a@b.com.",
 ]
 TERMS = "Acme Health = CLIENT\nProject Falcon = CODENAME\nZed"
 ENTITIES = [{"text": "Priya Shah", "type": "PERSON"}, {"text": "Northwind", "type": "ORG"}, {"text": "Bob", "type": "PERSON"}]

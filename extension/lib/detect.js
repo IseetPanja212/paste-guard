@@ -16,6 +16,16 @@
     return sum % 10 === 0;
   };
 
+  // the check digits every IBAN carries
+  const iban = value => {
+    const v = value.replace(/\s/g, '');
+    if (v.length < 15 || v.length > 34) return false;
+    let r = 0;
+    for (const ch of (v.slice(4) + v.slice(0, 4))) for (const d of String(parseInt(ch, 36))) r = (r * 10 + +d) % 97;
+    return r === 1;
+  };
+
+  // Rules with a group hide only the value after the label, like the code in "password: ...".
   const RULES = [
     { type: 'SECRET', label: 'API key or token', re: /\b(?:sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})/g },
     { type: 'EMAIL', label: 'Email address', re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g },
@@ -24,7 +34,17 @@
     { type: 'PHONE', label: 'Phone number', re: /(?<![\w-])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{3}\)\s?|\d{3}[\s.-])\d{3}[\s.-]\d{4}(?![\w-])/g },
     { type: 'PHONE', label: 'Phone number', re: /(?<![\w])\+\d{1,3}(?:[\s.-]?\d{2,4}){3,5}(?![\w])/g },
     { type: 'IP', label: 'IP address', re: /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, check: m => !/^(?:0\.0\.0\.0|127\.0\.0\.1)$/.test(m) },
-    { type: 'ADDRESS', label: 'Street address', re: /\b\d{1,5}\s+(?:[A-Z][A-Za-z]+\s){1,3}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl|Terrace|Parkway|Pkwy)\b\.?(?:,?\s(?:Apt|Suite|Unit|#)\s?[\w-]+)?/g }
+    { type: 'ADDRESS', label: 'Street address', re: /\b\d{1,5}\s+(?:[A-Z][A-Za-z]+\s){1,3}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl|Terrace|Parkway|Pkwy)\b\.?(?:\s(?:NW|NE|SW|SE|N|S|E|W)\b)?(?:,?\s(?:Apt|Suite|Ste|Unit|#)\.?\s?[\w-]+)?(?:,\s[A-Z][A-Za-z .]{2,25},\s[A-Z]{2}\s\d{5}(?:-\d{4})?)?/gd },
+    { type: 'ADDRESS', label: 'Street address', re: /\b\d{1,5}\s+(?:(?!(?:the|a|an|of|to|on|in|at|and|or|people|days|weeks|miles|steps|from|down|up)\b)[a-z]{2,}\s){1,3}(?:street|st|avenue|ave|blvd|boulevard|rd)\b\.?(?=\s*(?:,|\n|$|(?:nw|ne|sw|se)\b))(?:\s(?:nw|ne|sw|se)\b)?(?:,?\s(?:apt|suite|ste|unit|#)\.?\s?[\w-]+)?(?:,\s[a-z][a-z .]{2,25},\s[a-z]{2}\s\d{5}(?:-\d{4})?)?/gdi },
+    { type: 'ADDRESS', label: 'Street address', re: /\bP\.?\s?O\.?\s?Box\s+\d+\b/gdi },
+    { type: 'SECRET', label: 'Password or code', re: /\b(?:password|passcode|passwd|pwd|passphrase|pin|pin code|api[ _-]?key|client[ _-]?secret|secret[ _-]?key|access[ _-]?token|cvv2?|cvc)\s*(?:[:=]|\bis\b)?\s*["']?([^\s"',;]{2,}[^\s"',;.)])/gdi, check: m => /\d|[^A-Za-z0-9.()/-]/.test(m) },
+    { type: 'SECRET', label: 'Password or code', re: /[?&](?:token|key|sig|signature|code|auth|access_token|api_key|password|secret)=([^\s&#"']{6,})/gdi },
+    { type: 'SSN', label: 'Social Security number', re: /\b(?:ssn|social security)[^\d\n]{0,20}(\d{3}[ -]?\d{2}[ -]?\d{4})\b/gdi },
+    { type: 'DOB', label: 'Date of birth', re: /\b(?:dob|d\.o\.b\.|date of birth|birth ?date|birthday|born)\s*(?:is|on|:)?\s*(\d{1,4}[\/.-]\d{1,2}[\/.-]\d{1,4}|(?:\d{1,2}\s)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s\d{1,2}?(?:,?\s?\d{4})?)/gdi },
+    { type: 'IBAN', label: 'Bank account (IBAN)', re: /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,3})?\b/gd, check: iban },
+    { type: 'ID', label: 'Account or ID number', re: /\b(?:account|acct|routing|member|membership|policy|passport|licen[cs]e|claim|employee|patient|customer|subscriber|medical record|mrn|tax id|ein|tin|itin)\b\.?(?:\s*(?:number|no|num|id))?\.?\s*(?:#|:|=|is)?\s*#?((?=[A-Z0-9-]*\d{4})[A-Z]{0,4}\d[A-Z0-9-]{3,})\b/gdi, check: m => !/^(?:19|20)\d\d(?:-\d\d){0,2}$/.test(m) },
+    { type: 'PHONE', label: 'Phone number', re: /(?<![\w.-])(?:\+?1)?[2-9]\d{2}[2-9]\d{6}(?![\w-])/gd },
+    { type: 'IP', label: 'IP address', re: /(?<![\w:])(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}(?![\w:])/gd }
   ];
 
   const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -55,8 +75,10 @@
     for (const rule of RULES) {
       if (!ruleOn(rule.type)) continue;
       for (const m of text.matchAll(rule.re)) {
-        if (rule.check && !rule.check(m[0])) continue;
-        found.push({ start: m.index, end: m.index + m[0].length, type: rule.type, value: m[0], source: 'rule', rank: 1 });
+        const g = m.length > 1 ? 1 : 0;
+        if (rule.check && !rule.check(m[g])) continue;
+        const start = g ? m.indices[1][0] : m.index;
+        found.push({ start, end: start + m[g].length, type: rule.type, value: m[g], source: 'rule', rank: 1 });
       }
     }
     // Model findings only count if the exact text is really in the input.
@@ -79,10 +101,11 @@
   // mapping: { byValue: { [type + '|' + normalized value]: placeholder }, byPlaceholder: { [placeholder]: original }, counters: { [type]: n } }
   const emptyMapping = () => ({ byValue: {}, byPlaceholder: {}, counters: {} });
 
-  function placeholderFor(mapping, type, value) {
+  function placeholderFor(mapping, type, value, text = '') {
     const key = type + '|' + normKey(value);
     if (mapping.byValue[key]) return mapping.byValue[key];
-    const n = (mapping.counters[type] || 0) + 1;
+    let n = (mapping.counters[type] || 0) + 1;
+    while (text.includes(`[${type}_${n}]`)) n++; // the text already has this stand-in, so don't reuse it
     mapping.counters[type] = n;
     const ph = `[${type}_${n}]`;
     mapping.byValue[key] = ph;
@@ -95,7 +118,7 @@
     let out = '', pos = 0;
     const items = [];
     for (const s of spans) {
-      const ph = placeholderFor(mapping, s.type, s.value);
+      const ph = placeholderFor(mapping, s.type, s.value, text);
       out += text.slice(pos, s.start) + ph;
       pos = s.end;
       if (!items.some(i => i.placeholder === ph)) items.push({ placeholder: ph, value: s.value, type: s.type, source: s.source });
@@ -105,10 +128,10 @@
 
   // Put the real values back. Accepts [PERSON_1], [PERSON 1] and the brackets
   // being dropped or bolded by the chat app's formatting.
-  const PH_RE = /\[\s*([A-Z][A-Z0-9_]*?)[_ ](\d+)\s*\]/g;
+  const PH_RE = /\[\s*([A-Z][A-Z0-9_]*?)[_ ](\d+)(?:[_ ](FIRST|LAST|SHORT))?\s*\]/g;
   function unmask(text, mapping) {
     if (!mapping) return String(text || '');
-    return String(text || '').replace(PH_RE, (all, type, n) => mapping.byPlaceholder[`[${type}_${n}]`] ?? all);
+    return String(text || '').replace(PH_RE, (all, type, n, part) => mapping.byPlaceholder[`[${type}_${n}${part ? '_' + part : ''}]`] ?? all);
   }
 
   const LABELS = Object.fromEntries(RULES.map(r => [r.type, r.label]));

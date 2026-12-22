@@ -34,7 +34,7 @@
       <p>Names, emails, phone numbers, addresses, card numbers and keys become stand-ins like PERSON_1 before you paste anything into an AI.</p>
       <div class="row"><button class="btn pri" id="open">Open a file</button><button class="btn" id="paste">Paste text</button></div>
       <button class="link" id="sample">Try it on a sample</button>
-      <small>Text, Markdown, CSV and Word files.</small>
+      <small>Text, Markdown, CSV, Word and Excel files.</small>
     </div>
     <textarea id="pastebox" hidden placeholder="Paste the text you want to clean up, then press Hide details."></textarea>
     <div class="tx" id="otx" hidden></div>
@@ -55,6 +55,7 @@
 
 <aside class="list" data-view="hide" id="list">
   <h2 id="l-title">Nothing hidden yet</h2><p id="l-sub">Open a file to see what Veil finds.</p>
+  <div id="maybe" class="maybe" hidden></div>
   <div id="items"></div>
 </aside>
 
@@ -72,13 +73,13 @@
 
 <!-- always hide -->
 <section class="pane wide" data-view="terms" hidden>
-  <div class="ph"><h2>Always hide</h2><span>Names Veil can't spot on its own</span></div>
+  <div class="ph"><h2>Always hide</h2><span>Projects, code names and anything else that's yours</span></div>
   <div class="doc"><textarea id="terms" spellcheck="false" placeholder="Northwind Health = CLIENT&#10;Project Falcon = PROJECT&#10;Dana Whitfield = PERSON"></textarea></div>
   <div class="copybar"><button class="btn pri" id="tsave">Save list</button><small>One per line. Add = LABEL to choose the stand-in, like Acme = CLIENT. Without a label it becomes TERM.</small></div>
 </section>
 <aside class="list" data-view="terms" hidden>
   <h2>Also spotted by itself</h2><p>Veil finds these without being told:</p>
-  <ul class="spots"><li>Email addresses</li><li>Phone numbers</li><li>Street addresses</li><li>Payment card numbers</li><li>Social Security numbers</li><li>IP addresses</li><li>API keys and tokens</li></ul>
+  <ul class="spots"><li>People's names, and later mentions by first or last name</li><li>Companies with endings like Inc, LLC or Group</li><li>Email addresses</li><li>Phone numbers</li><li>Street addresses</li><li>Payment card numbers</li><li>Social Security numbers and dates of birth</li><li>Bank, account, policy and passport numbers</li><li>IP addresses</li><li>Passwords, PINs, API keys and tokens</li></ul><p>It works from name lists, with no AI and no internet, so it can miss an unusual name. Read the safe copy before you paste it.</p>
 </aside>
 </div>
 <div class="backbar" id="backbar" role="status" hidden><span id="back-t"></span><button class="btn pri" id="back-go">Put the details back</button><button class="link" id="back-x">Not now</button></div>

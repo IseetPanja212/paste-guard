@@ -27,11 +27,16 @@ People paste real work into AI chat tools every day: client emails, meeting note
 
 ![Veil for Windows: the original file behind frosted glass with a clear lens, the safe copy with stand-ins like PERSON_1, and the list of hidden details](docs/desktop-app.png)
 
-[Download Veil.exe](https://github.com/IseetPanja212/paste-guard/releases/latest/download/Veil.exe) and open it. Drop in a text, Markdown, CSV or Word file, or paste text. Names, emails, phone numbers, addresses, card numbers and keys become stand-ins like PERSON_1. Your original sits behind frosted glass, and you can move over it to peek, or hover a stand-in to see what it replaced. Copy the safe text into your AI, then paste its reply under "Put them back" to get the real details back. Safe copies and their keys are saved in Documents\Veil, and nothing leaves your computer. Add client and project names under "Always hide".
+[Download Veil.exe](https://github.com/IseetPanja212/paste-guard/releases/latest/download/Veil.exe) and open it. Drop in a text, Markdown, CSV, Word or Excel file, or paste text. Names, emails, phone numbers, addresses, card numbers and keys become stand-ins like PERSON_1. Your original sits behind frosted glass, and you can move over it to peek, or hover a stand-in to see what it replaced. Copy the safe text into your AI, then paste its reply under "Put them back" to get the real details back. Safe copies and their keys are saved in Documents\Veil, and nothing leaves your computer. Add project names and anything else that's yours under "Always hide".
+
+- **Finds names without being told.** Built-in name lists (US Census and others) plus the words around a name ("Dr.", "Hi", "From:", "LLC") pick out people and companies, with no AI model and no internet. Once it knows "Dana Whitfield", a later "Dana" becomes `[PERSON_1_FIRST]`, so the AI still knows who is who. On 40 varied names it had never been tested on, it hid 39. It can miss an unusual name, so read the safe copy before you paste it.
+- **Asks when it isn't sure.** Phrases that might be private show up under "Still visible", with a Hide button for this file and an Always button for every file.
+- **Hides what follows a label:** passwords, PINs, account and policy numbers, dates of birth, IBANs.
+- **Reads all of a Word file,** including headers, footers and comments, where names often hide.
 
 - **Edit before you send.** Press "Lift the frost to edit" (or double-click the frosted text) to change your original. The safe copy updates as you type.
 - **Open in ChatGPT or Claude.** Type your question, press a button, and Veil copies the question and safe text together and opens a new chat. Short text goes straight into the message box; longer text is pasted with Ctrl+V.
-- **Bring the reply back.** When you copy the AI's answer and switch back to Veil, it offers to put the real details back in one click.
+- **Bring the reply back.** When you copy the AI's answer and switch back to Veil, it offers to put the real details back in one click. It copes with the ways AIs change stand-ins, such as `**PERSON_1**` or `[Person 1]`.
 - **One key per client.** Pick a client in the sidebar and Northwind Health stays CLIENT_1 in every file and every chat, so the AI doesn't get muddled across pastes. The client's key also works under "Put them back".
 
 You don't need to install anything.
@@ -46,6 +51,7 @@ python python/paste_guard.py mask notes.txt --terms terms.txt --map clients.map.
 python python/paste_guard.py restore ai-reply.txt --map clients.map.json
 ```
 
+- Add `--names` to find people and companies with the built-in name lists.
 - `mask` writes `name.masked.ext` and a `name.map.json` placeholder map. Keep the map private, since it holds the real values.
 - For a CSV, `--columns` scrubs only the columns you name, so IDs and numbers stay usable.
 - Pass the same `--map` to several files and the same client keeps the same placeholder in all of them.

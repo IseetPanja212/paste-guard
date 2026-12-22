@@ -4,6 +4,7 @@ The window is a WebView2 page (ui/); this file answers its calls. Nothing is sen
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import subprocess
@@ -134,16 +135,19 @@ class Api:
         text = core.read_clipboard()
         if not text or text == self.copied:
             return {"count": 0}
-        found = core.stand_ins(text)
         try:
-            known = [p for p in found if p in self._mapping("session")["byPlaceholder"]]
+            known = core.stand_ins(text, self._mapping("session"))
         except ValueError:
             known = []
         return {"count": len(known)}
 
     def restore_clipboard(self) -> dict:
         text = core.read_clipboard()
-        if not core.stand_ins(text):
+        try:
+            known = core.stand_ins(text, self._mapping("session"))
+        except ValueError:
+            known = []
+        if not known and not core.stand_ins(text):
             return {"error": "The clipboard has no stand-ins like [PERSON_1] in it. Copy the AI's reply first."}
         try:
             out = core.restore(text, self._mapping("session"))
@@ -155,11 +159,44 @@ class Api:
     def open_dialog(self):
         import webview
         files = self.window.create_file_dialog(webview.OPEN_DIALOG, file_types=(
-            "Text and Word files (*.txt;*.md;*.csv;*.docx;*.json;*.log)", "All files (*.*)"))
+            "Text, Word and Excel files (*.txt;*.md;*.csv;*.docx;*.xlsx;*.json;*.log)", "All files (*.*)"))
         return self._open(files[0]) if files else None
 
     def open_path(self, path: str) -> dict:
         return self._open(path)
+
+    def open_dropped(self, name: str, data: str) -> dict:
+        """A file dropped on the window, as base64."""
+        try:
+            text = core.open_bytes(name, base64.b64decode(data))
+        except (ValueError, OSError) as e:
+            return {"error": str(e)}
+        self.text, self.name, self.keep, self.extra_terms = text, name, [], ""
+        return self._hide()
+
+    def key_dropped(self, name: str, data: str) -> dict:
+        """A key file dropped on the window is copied into Documents\\Veil, then used."""
+        dest = core.out_dir() / core.re.sub(r'[<>:"/\\|?*]+', " ", Path(name).name)
+        raw = base64.b64decode(data)
+        try:
+            core.check_key(raw)
+        except ValueError:
+            return {"error": f"{name} isn't a Veil key file."}
+        if not dest.exists():
+            dest.write_bytes(raw)
+        elif dest.read_bytes() != raw:
+            dest = dest.with_name(f"dropped {dest.name}")
+            dest.write_bytes(raw)
+        return self.open_key(str(dest))
+
+    def hide_also(self, value: str, always: bool = False) -> dict:
+        """Hides a phrase the name finder wasn't sure about, now or in every file from now on."""
+        line = f"{' '.join(value.split())} = NAME"
+        if always:
+            core.save_terms((core.load_terms().rstrip() + "\n" + line).strip() + "\n")
+        else:
+            self.extra_terms += "\n" + line
+        return dict(self._hide(), terms=core.load_terms())
 
     def open_sample(self) -> dict:
         self.text, self.name, self.keep, self.extra_terms = core.SAMPLE_TEXT, "kickoff-notes (sample).txt", [], core.SAMPLE_TERMS

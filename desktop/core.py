@@ -4,6 +4,7 @@ No window code here, so it can be tested on its own.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -19,7 +20,7 @@ sys.path.append(str(HERE.parent / "python"))  # paste_guard.py in this repo
 import paste_guard as pg  # noqa: E402
 
 TEXT_TYPES = {".txt", ".md", ".csv", ".json", ".log", ".tsv", ".eml", ".html", ".xml"}
-GROUPS = [("Secrets", {"SECRET"}), ("Contact details", {"EMAIL", "PHONE", "ADDRESS"}), ("Numbers", {"SSN", "CARD", "IP"})]
+GROUPS = [("Secrets", {"SECRET"}), ("Contact details", {"EMAIL", "PHONE", "ADDRESS"}), ("Numbers", {"SSN", "CARD", "IP", "ID", "IBAN", "DOB"})]
 SAMPLE_TERMS = "Northwind Health = CLIENT\nProject Falcon = PROJECT\nDana Whitfield = PERSON"
 SAMPLE_TEXT = """Kickoff call, Tuesday
 
@@ -73,29 +74,78 @@ def save_terms(text: str) -> int:
 
 
 # ---------- reading files
-def read_docx(path: Path) -> str:
+def read_docx(path) -> str:
+    """Text of a Word file, headers, footers, footnotes and comments included, so nothing private hides there."""
     ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+    def paras(xml: bytes) -> list[str]:
+        out = []
+        for p in ElementTree.fromstring(xml).iter(ns + "p"):
+            bits = [t.text or "" if t.tag == ns + "t" else "\t" if t.tag == ns + "tab" else "\n" if t.tag in (ns + "br", ns + "cr") else ""
+                    for t in p.iter() if not (t.tag == ns + "tab" and "val" in "".join(t.attrib))]
+            out.append("".join(bits))
+        return out
+
     with zipfile.ZipFile(path) as z:
-        root = ElementTree.fromstring(z.read("word/document.xml"))
-    paras = []
-    for p in root.iter(ns + "p"):
-        paras.append("".join(t.text or "" for t in p.iter(ns + "t")))
-    return "\n".join(paras)
+        names = z.namelist()
+        parts = [n for n in names if re.fullmatch(r"word/header\d*\.xml", n)] + ["word/document.xml"] + \
+                [n for n in names if re.fullmatch(r"word/(footer\d*|footnotes|endnotes|comments)\.xml", n)]
+        blocks = []
+        for n in parts:
+            ps = paras(z.read(n))
+            if n == "word/document.xml" or any(x.strip() for x in ps):
+                blocks.append("\n".join(ps if n == "word/document.xml" else [x for x in ps if x.strip()]))
+    return "\n\n".join(blocks)
+
+
+def read_xlsx(path) -> str:
+    """Cell text of an Excel file, one tab-separated line per row, with sheet names."""
+    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    with zipfile.ZipFile(path) as z:
+        shared = []
+        if "xl/sharedStrings.xml" in z.namelist():
+            for si in ElementTree.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si", ns):
+                shared.append("".join(t.text or "" for t in si.iter("{%s}t" % ns["m"])))
+        titles = [s.get("name") for s in ElementTree.fromstring(z.read("xl/workbook.xml")).iter("{%s}sheet" % ns["m"])]
+        sheets = sorted((n for n in z.namelist() if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n)), key=lambda n: int(re.findall(r"\d+", n)[0]))
+        out = []
+        for i, n in enumerate(sheets):
+            rows = []
+            for row in ElementTree.fromstring(z.read(n)).iter("{%s}row" % ns["m"]):
+                cells = []
+                for c in row.findall("m:c", ns):
+                    v = c.find("m:v", ns)
+                    if c.get("t") == "s" and v is not None:
+                        cells.append(shared[int(v.text)])
+                    elif c.get("t") == "inlineStr":
+                        cells.append("".join(t.text or "" for t in c.iter("{%s}t" % ns["m"])))
+                    else:
+                        cells.append(v.text if v is not None and v.text else "")
+                rows.append("\t".join(cells).rstrip())
+            out.append((f"{titles[i]}\n" if i < len(titles) else "") + "\n".join(rows))
+    return "\n\n".join(out)
 
 
 def read_any(path: Path) -> str:
     ext = path.suffix.lower()
-    if ext == ".docx":
-        return read_docx(path)
+    try:
+        if ext == ".docx":
+            return read_docx(path)
+        if ext == ".xlsx":
+            return read_xlsx(path)
+    except (zipfile.BadZipFile, KeyError, ElementTree.ParseError):
+        raise ValueError(f"{path.name} looks damaged or password-protected, so Veil can't read it.") from None
     if ext in TEXT_TYPES or ext == "":
         data = path.read_bytes()
+        if data[:2] in (b"\xff\xfe", b"\xfe\xff"):  # Notepad's "Unicode" files
+            return data.decode("utf-16", errors="replace")
         for enc in ("utf-8-sig", "cp1252"):
             try:
                 return data.decode(enc)
             except UnicodeDecodeError:
                 continue
         return data.decode("utf-8", errors="replace")
-    raise ValueError(f"Veil reads text, Markdown, CSV and Word (.docx) files, not {ext} files.")
+    raise ValueError(f"Veil reads text, Markdown, CSV, Word (.docx) and Excel (.xlsx) files, not {ext} files.")
 
 
 # ---------- hiding
@@ -111,18 +161,19 @@ def hide(text: str, terms_text: str, keep: list[str] | None = None, mapping: dic
 
     With a client's mapping, details seen before keep the stand-in they had last time."""
     spans = pg.detect(text, pg.parse_terms(terms_text), keep or [])
+    spans, maybe = pg.hide_names(text, spans, keep or [], mapping)
     safe, items, mapping = pg.mask(text, spans, json.loads(json.dumps(mapping)) if mapping else None)
     counts: dict[str, int] = {}
     marks = []
     for s in spans:
-        ph = mapping["byValue"][s["type"] + "|" + pg._norm_key(s["value"])]
+        ph = s["ph"]
         counts[ph] = counts.get(ph, 0) + 1
         marks.append({"start": s["start"], "end": s["end"], "ph": ph.strip("[]")})
     order = [g for g, _ in GROUPS[::-1]]
     listed = [{"ph": i["placeholder"].strip("[]"), "value": i["value"], "type": i["type"], "label": pg.LABELS.get(i["type"], "Your term"),
                "group": group_of(i["type"]), "count": counts[i["placeholder"]]} for i in items]
     listed.sort(key=lambda x: (["Names and your terms"] + order).index(x["group"]))
-    return {"original": text, "safe": safe, "marks": marks, "items": listed, "mapping": mapping,
+    return {"original": text, "safe": safe, "marks": marks, "items": listed, "mapping": mapping, "maybe": maybe,
             "total": sum(counts.values())}
 
 
@@ -147,22 +198,53 @@ def read_key(path: str | Path) -> dict:
     return {"mapping": mapping, "file": data.get("file", Path(path).name), "saved": data.get("saved", "")}
 
 
+# How AIs hand stand-ins back: [PERSON_1], [Person 1], \\[PERSON\\_1\\], **PERSON_1**
+LOOSE = re.compile(r"\\?\[\s*([A-Za-z][A-Za-z0-9_\\]*?)\\?[_ ](\d+)(?:\\?[_ ](first|last|short))?\s*\\?\]"
+                   r"|(?<![\w\[/@.-])([A-Z][A-Z0-9_\\]*?)\\?_(\d+)(?:\\?_(first|last|short))?(?![\w\]@])", re.I)
+
+
+def lookup(m: re.Match, mapping: dict) -> tuple[str, str | None]:
+    """The stand-in a match means, and its real value if the key has one."""
+    typ, n, part = (m.group(1), m.group(2), m.group(3)) if m.group(1) else (m.group(4), m.group(5), m.group(6))
+    base = f"{typ.replace(chr(92), '').upper()}_{n}"
+    ph = f"[{base}_{part.upper()}]" if part else f"[{base}]"
+    known = mapping["byPlaceholder"]
+    if ph in known:
+        return ph, known[ph]
+    full = known.get(f"[{base}]")
+    if part and full:  # the AI shortened a name on its own
+        words = full.split()
+        return ph, words[-1] if part.upper() == "LAST" else words[0]
+    return ph, None
+
+
+def check_key(raw: bytes) -> None:
+    data = json.loads(raw.decode("utf-8"))
+    if not isinstance(data, dict) or "byPlaceholder" not in data.get("mapping", data):
+        raise ValueError("That isn't a Veil key file.")
+
+
 def restore(text: str, mapping: dict) -> dict:
-    marks, out, pos = [], [], 0
+    marks, out, pos, size = [], [], 0, 0
     missing = set()
-    for m in pg.PH_RE.finditer(text):
-        ph = f"[{m.group(1)}_{m.group(2)}]"
-        val = mapping["byPlaceholder"].get(ph)
-        out.append(text[pos:m.start()])
+
+    def put(s: str) -> None:
+        nonlocal size
+        out.append(s)
+        size += len(s)
+
+    for m in LOOSE.finditer(text):
+        ph, val = lookup(m, mapping)
+        put(text[pos:m.start()])
         if val is None:
-            missing.add(ph)
-            out.append(m.group(0))
+            if m.group(1) and m.group(1).isupper():
+                missing.add(ph)
+            put(m.group(0))
         else:
-            start = sum(len(x) for x in out)
-            out.append(val)
-            marks.append({"start": start, "end": start + len(val), "ph": ph.strip("[]")})
+            marks.append({"start": size, "end": size + len(val), "ph": ph.strip("[]")})
+            put(val)
         pos = m.end()
-    out.append(text[pos:])
+    put(text[pos:])
     return {"text": "".join(out), "marks": marks, "count": len(marks), "missing": sorted(missing)}
 
 
@@ -245,9 +327,11 @@ def read_clipboard() -> str:
         u32.CloseClipboard()
 
 
-def stand_ins(text: str) -> list[str]:
-    """Stand-ins like [PERSON_1] found in a piece of text, in the form keys use."""
-    return sorted({f"[{m.group(1)}_{m.group(2)}]" for m in pg.PH_RE.finditer(text or "")})
+def stand_ins(text: str, mapping: dict | None = None) -> list[str]:
+    """Stand-ins like [PERSON_1] found in a piece of text, in the form keys use. With a key, only the ones it knows."""
+    if mapping is None:
+        return sorted({pg.placeholder(m) for m in pg.PH_RE.finditer(text or "")})
+    return sorted({ph for ph, val in (lookup(m, mapping) for m in LOOSE.finditer(text or "")) if val is not None})
 
 
 # ---------- clients: one key per client, so stand-ins stay the same across files and chats
@@ -279,6 +363,12 @@ def client_load(cid: str) -> dict:
 def client_add(name: str) -> dict:
     name = name.strip()[:80]
     cid = client_slug(name)
+    same = next((c for c in clients() if c["name"].casefold() == name.casefold()), None)
+    if same:
+        return {"id": same["id"], "name": same["name"]}
+    if (clients_dir() / f"{cid}.json").exists() or not re.search(r"[a-z0-9]", name.lower()):
+        # a different client whose name shortens to the same file name must not share its key
+        cid = f"{cid[:50]}-{hashlib.sha1(name.casefold().encode()).hexdigest()[:8]}"
     p = clients_dir() / f"{cid}.json"
     if not p.exists():
         p.write_text(json.dumps({"veil": 1, "name": name, "mapping": pg.empty_mapping()}, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -299,6 +389,15 @@ def client_remember(cid: str, mapping: dict) -> None:
     tmp = clients_dir() / f"{cid}.json.tmp"
     tmp.write_text(json.dumps(d, indent=1, ensure_ascii=False), encoding="utf-8")
     os.replace(tmp, clients_dir() / f"{cid}.json")
+
+
+def open_bytes(name: str, data: bytes) -> str:
+    """Text of a file dropped on the window, which hands over its contents but not where it lives."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / (re.sub(r'[<>:"/\\|?*]+', " ", Path(name).name) or "dropped.txt")
+        p.write_bytes(data)
+        return read_any(p)
 
 
 def ai_link(site: str, text: str, prefill: bool) -> tuple[str, bool]:

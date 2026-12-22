@@ -8,16 +8,17 @@ const S = { lifted: false, clients: [], client: '', r: null, name: '', keep: [],
 
 // ---------- browser stand-in for the Python side
 const mock = (() => {
-  const T = `Kickoff call, Tuesday\n\nCall with Northwind Health about Project Falcon. Dana Whitfield (dana.w@northwindhealth.org, (201) 555-0148) wants the data migration signed off before go-live.\n\nInvoices go to 41 Harbor Street, Jersey City. Northwind Health pays on 30-day terms.`;
+  const T = `Kickoff call, Tuesday\n\nCall with Northwind Health about Project Falcon. Dana Whitfield (dana.w@northwindhealth.org, (201) 555-0148) wants the data migration signed off before go-live.\n\nInvoices go to 41 Harbor Street, Jersey City, for the Harborview Yards site. Northwind Health pays on 30-day terms.`;
   const items = [['CLIENT_1', 'Northwind Health', 'Names and your terms'], ['PROJECT_1', 'Project Falcon', 'Names and your terms'], ['PERSON_1', 'Dana Whitfield', 'Names and your terms'],
     ['EMAIL_1', 'dana.w@northwindhealth.org', 'Contact details'], ['PHONE_1', '(201) 555-0148', 'Contact details'], ['ADDRESS_1', '41 Harbor Street', 'Contact details']];
+  let maybe = ['Harborview Yards'];
   function hide(keep) {
     const use = items.filter((i) => !keep.includes(i[1])); let safe = T; const marks = [];
     for (const [ph, v] of use) { let at = -1; while ((at = T.indexOf(v, at + 1)) >= 0) marks.push({ start: at, end: at + v.length, ph }); safe = safe.split(v).join(`[${ph}]`); }
     marks.sort((a, b) => a.start - b.start);
-    return { name: 'kickoff-notes.docx', original: T, safe, marks, total: marks.length, items: use.map(([ph, value, group]) => ({ ph, value, group, label: group, count: marks.filter((m) => m.ph === ph).length })) };
+    return { maybe, name: 'kickoff-notes.docx', original: T, safe, marks, total: marks.length, items: use.map(([ph, value, group]) => ({ ph, value, group, label: group, count: marks.filter((m) => m.ph === ph).length })) };
   }
-  let text = T, clients = [{ id: 'northwind-health', name: 'Northwind Health', count: 6 }], client = '';
+  let clients = [{ id: 'northwind-health', name: 'Northwind Health', count: 6 }], client = '';
   let keep = [], terms = 'Northwind Health = CLIENT\nProject Falcon = PROJECT\nDana Whitfield = PERSON';
   return {
     async get_state() { return { theme: 'system', system: 'night', clients, client, terms, keys: [{ path: 'kickoff-notes.key.json', file: 'kickoff-notes.docx', saved: '2026-12-21T19:40:00', count: 6 }] }; },
@@ -28,6 +29,8 @@ const mock = (() => {
     async restore(text) { const map = Object.fromEntries(items.map(([p, v]) => [p, v])); let out = '', marks = [], pos = 0; text.replace(/\[([A-Z][A-Z0-9_]*?_\d+)\]/g, (m, ph, i) => { out += text.slice(pos, i); if (map[ph]) { marks.push({ start: out.length, end: out.length + map[ph].length, ph }); out += map[ph]; } else out += m; pos = i + m.length; }); out += text.slice(pos); return { text: out, marks, count: marks.length, missing: [] }; },
     async edit_text(t) { const r = hide(keep); return { ...r, original: t, safe: t === T ? r.safe : t.replace(/Dana Whitfield/g, '[PERSON_1]'), marks: t === T ? r.marks : [] }; },
     async clients() { return { clients, client }; },
+    async open_dropped(n) { return { ...hide(keep), name: n }; }, async key_dropped() { return { error: 'Preview only' }; },
+    async hide_also(v) { maybe = maybe.filter((x) => x !== v); return { ...hide(keep), terms }; },
     async add_client(n) { clients.push({ id: n.toLowerCase(), name: n, count: 0 }); client = n.toLowerCase(); return { clients, client, result: null }; },
     async set_client(c) { client = c; return { clients, client, result: null }; },
     async open_ai(site, q) { return { filled: !!q }; },
@@ -65,7 +68,7 @@ function showEmpty() {
   S.r = null; renderKeys(); $('drop').hidden = false; $('pastebox').hidden = true; $('otx').hidden = $('frost').hidden = $('lens').hidden = true;
   $('another').hidden = true; $('paste-go').hidden = $('paste-cancel').hidden = true; $('o-note').textContent = ''; $('o-hint').textContent = 'Stays on this computer';
   $('stx').innerHTML = '<p class="muted-p">The safe copy shows up here.</p>'; $('copy').disabled = $('save').disabled = true;
-  $('l-title').textContent = 'Nothing hidden yet'; $('l-sub').textContent = 'Open a file to see what Veil finds.'; $('items').innerHTML = '';
+  $('l-title').textContent = 'Nothing hidden yet'; $('l-sub').textContent = 'Open a file to see what Veil finds.'; $('items').innerHTML = ''; $('maybe').hidden = true;
 }
 async function run(p, sweep = true) {
   try {
@@ -84,15 +87,19 @@ function show(r, sweep) {
   for (const m of r.marks) { h += esc(r.original.slice(at, m.start)) + `<mark data-k="${esc(m.ph)}">${esc(r.original.slice(m.start, m.end))}</mark>`; at = m.end; }
   $('otx').innerHTML = h + esc(r.original.slice(at));
   // safe copy, with stand-ins as chips
-  $('stx').innerHTML = esc(r.safe).replace(/\[([A-Z][A-Z0-9_]*?_\d+)\]/g, (_, ph) => `<span class="chip" tabindex="0" data-k="${ph}">${ph}</span>`);
+  $('stx').innerHTML = esc(r.safe).replace(/\[([A-Z][A-Z0-9_]*?_\d+(?:_(?:FIRST|LAST|SHORT))?)\]/g, (_, ph) => `<span class="chip" tabindex="0" data-k="${ph}">${ph}</span>`);
   $('copy').disabled = $('save').disabled = $('to-chatgpt').disabled = $('to-claude').disabled = false;
   const n = r.items.length;
   $('l-title').textContent = r.total ? `${r.total} detail${r.total === 1 ? '' : 's'} hidden` : 'Nothing to hide';
-  $('l-sub').textContent = r.total ? `${n} stand-in${n === 1 ? '' : 's'}. Hover one to see where it was.` : 'Veil found no names, contact details, numbers or keys. Add names it should catch under Always hide.';
+  $('l-sub').textContent = r.total ? `${n} stand-in${n === 1 ? '' : 's'}. Hover one to see where it was.` : 'Veil found no names, contact details, numbers or keys. Read it through, and add anything it should catch under Always hide.';
   const groups = [...new Set(r.items.map((i) => i.group))];
   $('items').innerHTML = groups.map((g) => { const list = r.items.filter((i) => i.group === g);
     return `<div class="g"><span>${esc(g)}</span><span>${list.length}</span></div>` + list.map((i) => `<div class="it" tabindex="0" data-k="${esc(i.ph)}"><span class="chip">${esc(i.ph)}</span><span class="r">${esc(i.value)}</span><span class="c">${i.count}×</span><button class="keep" data-v="${esc(i.value)}" title="Leave this one visible">Show</button></div>`).join(''); }).join('') +
     (S.keep.length ? `<div class="kept">Left visible: ${S.keep.map((v) => `<button data-v="${esc(v)}" title="Hide it again">${esc(v)} ✕</button>`).join('')}</div>` : '');
+  const mb = r.maybe || [];
+  $('maybe').hidden = !mb.length;
+  $('maybe').innerHTML = mb.length ? `<h3>Still visible. Private?</h3><p>Veil wasn't sure about ${mb.length === 1 ? 'this' : 'these'}.</p>${mb.map((v) => `<div class="mb"><span>${esc(v)}</span><button class="btn sm" data-v="${esc(v)}">Hide</button><button class="link" data-v="${esc(v)}" data-always="1" title="Hide it in every file from now on">Always</button></div>`).join('')}` : '';
+  $('maybe').querySelectorAll('button').forEach((b) => (b.onclick = () => run(api().hide_also(b.dataset.v, !!b.dataset.always).then((x) => { if (x && x.terms !== undefined) { $('terms').value = x.terms; $('n-terms').textContent = x.terms.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).length || ''; } return x; }), false)));
   $('items').querySelectorAll('.keep').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); S.keep.push(b.dataset.v); run(api().keep_visible(b.dataset.v), false); }));
   $('items').querySelectorAll('.kept button').forEach((b) => (b.onclick = () => { S.keep = S.keep.filter((v) => v !== b.dataset.v); run(api().hide_again(b.dataset.v), false); }));
   wire();
@@ -148,9 +155,18 @@ document.body.addEventListener('dragover', (e) => { e.preventDefault(); drop.cla
 document.body.addEventListener('dragleave', () => drop.classList.remove('over'));
 document.body.addEventListener('drop', (e) => {
   e.preventDefault(); drop.classList.remove('over');
-  const f = [...e.dataTransfer.files][0]; if (!f) return;
-  if (/\.key\.json$|\.map\.json$/i.test(f.name)) { go('restore'); useKeyFile(f.pywebviewFullPath); return; }
-  go('hide'); S.keep = []; run(api().open_path(f.pywebviewFullPath || f.name));
+  const f = [...e.dataTransfer.files][0];
+  if (!f) { const t = e.dataTransfer.getData('text/plain'); if (t.trim()) { go('hide'); if (S.lifted) lift(false); S.keep = []; run(api().hide_text(t)); } return; }
+  if (f.size > 25e6) { toast(`${f.name} is over 25 MB. Split it up first.`); return; }
+  // the page gets the file's contents but not where it lives, so the contents are what goes to Python
+  const rd = new FileReader();
+  rd.onerror = () => toast(`Couldn't read ${f.name}.`);
+  rd.onload = () => {
+    const b64 = rd.result.slice(rd.result.indexOf(',') + 1);
+    if (/\.key\.json$|\.map\.json$/i.test(f.name)) { go('restore'); useKeyFile(null, api().key_dropped(f.name, b64)); return; }
+    go('hide'); if (S.lifted) lift(false); S.keep = []; run(api().open_dropped(f.name, b64));
+  };
+  rd.readAsDataURL(f);
 });
 async function openAi(site, name) {
   const q = $('ask').value.trim(), r = await api().open_ai(site, q);
@@ -195,7 +211,7 @@ $('client-name').onkeydown = (e) => { if (e.key === 'Escape') { $('client-form')
 async function loadKeys() { const st = await api().get_state(); S.keys = st.keys || []; renderKeys(); }
 function check() { $('putback').disabled = !($('reply').value.trim() && $('keysel').value); }
 $('reply').addEventListener('input', check);
-async function useKeyFile(path) { const r = await api().open_key(path || null); if (!r) return; if (r.error) { toast(r.error); return; } S.keys = r.keys; renderKeys(); $('keysel').value = r.keys[0].path; check(); toast(`Using the key for ${r.keys[0].file}`); }
+async function useKeyFile(path, given) { const r = await (given || api().open_key(path || null)); if (!r) return; if (r.error) { toast(r.error); return; } S.keys = r.keys; renderKeys(); $('keysel').value = r.keys[0].path; check(); toast(`Using the key for ${r.keys[0].file}`); }
 $('keyfile').onclick = () => useKeyFile(null);
 function showBack(r) {
   let h = '', at = 0; for (const m of r.marks) { h += esc(r.text.slice(at, m.start)) + `<span class="back" title="${esc(m.ph)}">${esc(r.text.slice(m.start, m.end))}</span>`; at = m.end; }

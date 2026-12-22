@@ -114,3 +114,74 @@ class NextSteps(unittest.TestCase):
         url, filled = core.ai_link("chatgpt", "x" * 9000, True)
         self.assertEqual((url, filled), ("https://chatgpt.com/", False))
         self.assertFalse(core.ai_link("chatgpt", "no question", False)[1])
+
+
+PEOPLE = """Sarah Chen|Michael O'Brien|Priya Raman|Anita Desai|Carlos Mendez|Oluwaseun Adeyemi|José García-López|Wei Zhang|Fatima Al-Sayed|Dmitri Volkov|
+Yuki Tanaka|Siobhan Murphy|Lars van der Berg|Mark Johnson|Will Smith|Grace Hopper|Jordan Lee|Aisha Bello|Tom Baker|Elena Rossi|Marcus Webb|Leo Fischer|
+Deepika Nair|Mohammad Hassan|Chloe Dubois|Ngozi Okafor|Hiroshi Sato|Ivan Petrov|Maria Santos|Ahmed Khalil|Sofia Kowalska|Ben Carter|Hannah Schmidt|
+Raj Patel|Lucia Fernandez|Daniel Kim|Emma Wilson|Noah Goldberg|Amara Diallo|Peter Novak|Linh Nguyen|Isabella Conti|Omar Farouk|Kavita Iyer|Sean McCarthy""".replace("\n", "").split("|")
+
+
+class Names(unittest.TestCase):
+    def test_finds_people_without_being_told(self):
+        """Varied names in ordinary sentences: at least 95% must be hidden."""
+        text = "\n".join(f"In the review, {n} asked for a new date and the team agreed." for n in PEOPLE)
+        safe = core.hide(text, "")["safe"]
+        missed = [n for n in PEOPLE if n in safe]
+        self.assertLessEqual(len(missed), len(PEOPLE) * 0.05, missed)
+
+    def test_ordinary_business_text_is_left_alone(self):
+        text = ("The Project Manager and Business Analyst follow the Agile Manifesto in Jersey City. Mark it done by Friday. "
+                "We hope May works. Will the vendor reply? Training starts in New York, not Los Angeles. Power BI and Excel are fine.")
+        r = core.hide(text, "")
+        self.assertEqual((r["safe"], r["maybe"]), (text, []))
+
+    def test_short_forms_follow_the_full_name(self):
+        r = core.hide("Dana Whitfield called. Dana knows Whitfield Farms. Northwind is late.", "Northwind Health = CLIENT")
+        self.assertIn("[PERSON_1_FIRST] knows", r["safe"])
+        self.assertNotIn("Dana", r["safe"])
+        two = core.hide("Dana Whitfield met Dana Perez. Dana agreed.", "")["safe"]
+        self.assertTrue(two.endswith("[PERSON_3] agreed."), "two people called Dana, so a lone Dana isn't either of them: " + two)
+
+    def test_labelled_secrets_and_ids(self):
+        r = core.hide("password: Winter2026! MRN 8841207, DOB 03/14/1986, SSN 123 45 6789. The password is required.", "")
+        for secret in ("Winter2026!", "8841207", "03/14/1986", "123 45 6789"):
+            self.assertNotIn(secret, r["safe"])
+        self.assertIn("password is required", r["safe"])
+
+    def test_replies_with_mangled_stand_ins(self):
+        m = core.hide("Dana Whitfield, dana@x.org", "")["mapping"]
+        for reply in ("**PERSON_1**", "[Person_1]", "\\[PERSON\\_1\\]", "[PERSON 1]"):
+            self.assertIn("Dana Whitfield", core.restore(reply, m)["text"], reply)
+        self.assertEqual(core.restore("Hi [PERSON_1_FIRST],", m)["text"], "Hi Dana,")
+        self.assertEqual(core.restore("Sprint_1 and v_2 stay. [PERSON_9]?", m)["missing"], ["[PERSON_9]"])
+
+    def test_stand_ins_already_in_the_text_are_not_reused(self):
+        r = core.hide("The template says [EMAIL_1]. Mine is a@b.com.", "")
+        self.assertIn("Mine is [EMAIL_2].", r["safe"])
+
+    def test_clients_with_similar_names_keep_separate_keys(self):
+        ids = {core.client_add(n)["id"] for n in ("A&B", "A B", "東京", "大阪")}
+        self.assertEqual(len(ids), 4)
+        self.assertEqual(core.client_add("a&b")["id"], core.client_add("A&B")["id"])
+
+    def test_dropped_files_and_sure_enough(self):
+        import base64
+        import io
+        import zipfile
+        api = app.Api()
+        api.set_client("")
+        b64 = lambda b: base64.b64encode(b).decode()
+        r = api.open_dropped("notes.txt", b64(b"Ask Sarah Chen at the Harborview Yards site."))
+        self.assertEqual(r["maybe"], ["Harborview Yards"])
+        r = api.hide_also("Harborview Yards")
+        self.assertIn("[NAME_1]", r["safe"])
+        w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        doc = lambda t: f'<w:document xmlns:w="{w}"><w:p><w:r><w:t>{t}</w:t></w:r></w:p></w:document>'
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("word/document.xml", doc("Body text"))
+            z.writestr("word/header1.xml", doc("Prepared for Sarah Chen"))
+        r = api.open_dropped("letter.docx", b64(buf.getvalue()))
+        self.assertIn("Prepared for [PERSON_1]", r["safe"], "headers can hold names too")
+        self.assertIn("damaged", api.open_dropped("bad.docx", b64(b"nope"))["error"])
