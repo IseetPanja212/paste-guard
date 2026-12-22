@@ -3,7 +3,7 @@
 Copy each answer into the matching box in Partner Center.
 
 ## Name
-First choice: **Veil**. If it's taken: Veil Text, Veil Private Copy. The Store rejects names with extra keywords in them, so keep it short.
+Reserved: **Veil Text**
 
 ## Pricing and availability
 All markets, public, **Free**.
@@ -34,7 +34,7 @@ Upload `Veil.msix`. Desktop only.
 **Description**
 
 ```
-Veil makes a safe copy of a file or some text before you paste it into an AI chat. Names, emails, phone numbers, addresses, account numbers and passwords become stand-ins like PERSON_1. When the AI replies, Veil puts the real details back.
+Veil Text makes a safe copy of a file or some text before you paste it into an AI chat. Names, emails, phone numbers, addresses, account numbers and passwords become stand-ins like PERSON_1. When the AI replies, Veil puts the real details back.
 
 No detector is perfect, and Veil can miss an unusual name. Always read the safe copy before you paste it.
 
