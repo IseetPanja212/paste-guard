@@ -51,7 +51,6 @@ jobs:
         working-directory: desktop
         env:
           VEIL_LOG: ${{ runner.temp }}\smoke-test.txt
-          APPDATA: ${{ runner.temp }}\appdata2
         run: |
           $p = Start-Process -FilePath ".\dist\Veil.exe" -ArgumentList "--smoke-test" -PassThru
           $null = $p.Handle
