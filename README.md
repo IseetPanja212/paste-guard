@@ -1,10 +1,10 @@
 # Veil: hide client details before you paste into AI
 
-[![Tests](https://github.com/IseetPanja212/paste-guard/actions/workflows/tests.yml/badge.svg)](https://github.com/IseetPanja212/paste-guard/actions/workflows/tests.yml)
+[![Tests](https://github.com/IseetPanja212/veil/actions/workflows/tests.yml/badge.svg)](https://github.com/IseetPanja212/veil/actions/workflows/tests.yml)
 
 A free Chrome extension that hides client names, emails, phone numbers, API keys and anything else on your own list before you paste into ChatGPT, Claude or Gemini. The AI sees placeholders like `[CLIENT_1]`. You see the real values in its reply.
 
-**Try the live demo:** https://iseetpanja212.github.io/paste-guard/ (it runs the same detection code in the page, so you don't need to install anything)
+**Try the live demo:** https://iseetpanja212.github.io/veil/ (it runs the same detection code in the page, so you don't need to install anything)
 
 <img src="docs/panel.png" alt="The review panel listing five items Veil will hide, each with its placeholder" width="434">
 
@@ -27,7 +27,7 @@ People paste real work into AI chat tools every day: client emails, meeting note
 
 ![Veil for Windows: the original file behind frosted glass with a clear lens, the safe copy with stand-ins like PERSON_1, and the list of hidden details](docs/desktop-app.png)
 
-[Download Veil.exe](https://github.com/IseetPanja212/paste-guard/releases/latest/download/Veil.exe) and open it. Drop in a text, Markdown, CSV, Word or Excel file, or paste text. Names, emails, phone numbers, addresses, card numbers and keys become stand-ins like PERSON_1. Your original sits behind frosted glass, and you can move over it to peek, or hover a stand-in to see what it replaced. Copy the safe text into your AI, then paste its reply under "Put them back" to get the real details back. Safe copies and their keys are saved in Documents\Veil, and nothing leaves your computer. Add project names and anything else that's yours under "Always hide".
+[Download Veil.exe](https://github.com/IseetPanja212/veil/releases/latest/download/Veil.exe) and open it. Drop in a text, Markdown, CSV, Word or Excel file, or paste text. Names, emails, phone numbers, addresses, card numbers and keys become stand-ins like PERSON_1. Your original sits behind frosted glass, and you can move over it to peek, or hover a stand-in to see what it replaced. Copy the safe text into your AI, then paste its reply under "Put them back" to get the real details back. Safe copies and their keys are saved in Documents\Veil, and nothing leaves your computer. Add project names and anything else that's yours under "Always hide".
 
 - **Finds names without being told.** Built-in name lists (US Census and others) plus the words around a name ("Dr.", "Hi", "From:", "LLC") pick out people and companies, with no AI model and no internet. Once it knows "Dana Whitfield", a later "Dana" becomes `[PERSON_1_FIRST]`, so the AI still knows who is who. On 40 varied names it had never been tested on, it hid 39. It can miss an unusual name, so read the safe copy before you paste it.
 - **Asks when it isn't sure.** Phrases that might be private show up under "Still visible", with a Hide button for this file and an Always button for every file.
@@ -68,7 +68,7 @@ A parity test runs the extension's JavaScript engine and the Python version on t
 
 ## Install
 
-1. Download [paste-guard-extension.zip](https://iseetpanja212.github.io/paste-guard/paste-guard-extension.zip) and unzip it.
+1. Download [paste-guard-extension.zip](https://iseetpanja212.github.io/veil/paste-guard-extension.zip) and unzip it.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the `extension` folder.
 4. Pin Veil and add your client names in the popup.
