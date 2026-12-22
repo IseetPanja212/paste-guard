@@ -68,3 +68,45 @@ class Desktop(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NextSteps(unittest.TestCase):
+    def test_client_keeps_the_same_stand_ins_across_files(self):
+        api = app.Api()
+        api.add_client("Northwind Health")
+        a = api.hide_text("Email dana.w@northwindhealth.org or bob@example.com about it.")
+        self.assertIn("[EMAIL_2]", api.result["safe"])
+        api.copy_safe()  # leaving Veil: the client's key learns both stand-ins
+        b = api.hide_text("Bob says hi: bob@example.com. New: carol@example.com")
+        self.assertIn("[EMAIL_2]", api.result["safe"])
+        self.assertIn("[EMAIL_3]", api.result["safe"])
+        self.assertNotIn("mapping", a)
+        back = api.restore("Ask [EMAIL_1] and [EMAIL_2]", "client:northwind-health")
+        self.assertEqual(back["text"], "Ask dana.w@northwindhealth.org and bob@example.com")
+        api.set_client("")
+        c = api.hide_text("Write to bob@example.com")
+        self.assertIn("[EMAIL_1]", api.result["safe"])
+        self.assertEqual(b["client"], "northwind-health")
+        self.assertEqual(c["client"], "")
+
+    def test_editing_updates_the_safe_copy(self):
+        api = app.Api()
+        api.open_sample()
+        r = api.edit_text(core.SAMPLE_TEXT + "\nAlso cc ops@northwindhealth.org")
+        self.assertIn("[EMAIL_2]", r["safe"])
+        self.assertEqual(api.name, "kickoff-notes (sample).txt")
+
+    def test_session_key_and_stand_ins(self):
+        api = app.Api()
+        api.open_sample()
+        self.assertEqual(core.stand_ins("Hi [PERSON_1], see [ EMAIL 1 ]"), ["[EMAIL_1]", "[PERSON_1]"])
+        out = api.restore("[PERSON_1] agreed.", "session")
+        self.assertEqual(out["text"], "Dana Whitfield agreed.")
+
+    def test_ai_links(self):
+        url, filled = core.ai_link("claude", "Summarise this\n\nCall with [CLIENT_1]", True)
+        self.assertTrue(filled)
+        self.assertTrue(url.startswith("https://claude.ai/new?q=Summarise%20this"))
+        url, filled = core.ai_link("chatgpt", "x" * 9000, True)
+        self.assertEqual((url, filled), ("https://chatgpt.com/", False))
+        self.assertFalse(core.ai_link("chatgpt", "no question", False)[1])

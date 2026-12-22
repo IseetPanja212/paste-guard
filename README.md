@@ -29,6 +29,11 @@ People paste real work into AI chat tools every day: client emails, meeting note
 
 [Download Veil.exe](https://github.com/IseetPanja212/paste-guard/releases/latest/download/Veil.exe) and open it. Drop in a text, Markdown, CSV or Word file, or paste text. Names, emails, phone numbers, addresses, card numbers and keys become stand-ins like PERSON_1. Your original sits behind frosted glass, and you can move over it to peek, or hover a stand-in to see what it replaced. Copy the safe text into your AI, then paste its reply under "Put them back" to get the real details back. Safe copies and their keys are saved in Documents\Veil, and nothing leaves your computer. Add client and project names under "Always hide".
 
+- **Edit before you send.** Press "Lift the frost to edit" (or double-click the frosted text) to change your original. The safe copy updates as you type.
+- **Open in ChatGPT or Claude.** Type your question, press a button, and Veil copies the question and safe text together and opens a new chat. Short text goes straight into the message box; longer text is pasted with Ctrl+V.
+- **Bring the reply back.** When you copy the AI's answer and switch back to Veil, it offers to put the real details back in one click.
+- **One key per client.** Pick a client in the sidebar and Northwind Health stays CLIENT_1 in every file and every chat, so the AI doesn't get muddled across pastes. The client's key also works under "Put them back".
+
 You don't need to install anything.
 
 ## Scrubbing files with Python

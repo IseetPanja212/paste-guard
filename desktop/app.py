@@ -4,6 +4,7 @@ The window is a WebView2 page (ui/); this file answers its calls. Nothing is sen
 """
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -32,13 +33,31 @@ class Api:
         self.keep: list[str] = []
         self.extra_terms = ""
         self.result = None
+        self.client = core.settings().get("client") or ""
+        self.copied = ""
+
+    def _client_mapping(self):
+        if not self.client:
+            return None
+        try:
+            return core.client_load(self.client)["mapping"]
+        except (OSError, ValueError, KeyError):
+            self.client = ""
+            return None
 
     def _hide(self) -> dict:
         terms = core.load_terms() + "\n" + self.extra_terms
-        self.result = core.hide(self.text, terms, self.keep)
+        self.result = core.hide(self.text, terms, self.keep, self._client_mapping())
         out = {k: v for k, v in self.result.items() if k != "mapping"}  # the real values stay in Python until saved
         out["name"] = self.name
+        out["client"] = self.client
         return out
+
+    def _commit(self, text: str) -> None:
+        """The safe text is leaving Veil: remember it, and add any new stand-ins to the client's key."""
+        self.copied = text
+        if self.client and self.result:
+            core.client_remember(self.client, self.result["mapping"])
 
     def _open(self, path: str) -> dict:
         p = Path(path)
@@ -56,7 +75,82 @@ class Api:
     def get_state(self) -> dict:
         s = core.settings()
         return {"theme": s.get("theme", "system"), "system": core.system_theme(), "terms": core.load_terms(),
-                "keys": core.keys_list(), "start": self._open(self.start) if self.start else None}
+                "keys": core.keys_list(), "clients": core.clients(), "client": self.client,
+                "start": self._open(self.start) if self.start else None}
+
+    # ---------- editing the original, clients, the AI and the clipboard
+    def edit_text(self, text: str) -> dict:
+        self.text = text
+        return self._hide()
+
+    def clients(self) -> dict:
+        return {"clients": core.clients(), "client": self.client}
+
+    def add_client(self, name: str) -> dict:
+        if not name.strip():
+            return {"error": "Give the client a name."}
+        c = core.client_add(name)
+        return self.set_client(c["id"])
+
+    def set_client(self, cid: str) -> dict:
+        self.client = cid or ""
+        s = core.settings()
+        s["client"] = self.client
+        core.save_settings(s)
+        return {"clients": core.clients(), "client": self.client, "result": self._hide() if self.text else None}
+
+    def open_ai(self, site: str, question: str = "") -> dict:
+        """Copies the safe text (with the question on top) and opens a new chat in the browser."""
+        if not self.result:
+            return {"error": "Open a file first."}
+        q = question.strip()
+        text = f"{q}\n\n{self.result['safe']}" if q else self.result["safe"]
+        try:
+            core.copy_text(text)
+        except OSError:
+            pass
+        self._commit(text)
+        url, filled = core.ai_link(site, text, bool(q))
+        import webbrowser
+        webbrowser.open(url)
+        return {"filled": filled}
+
+    def _mapping(self, key: str) -> dict:
+        if key == "session":
+            if not self.result:
+                raise ValueError("There's no file open in this session.")
+            m = json.loads(json.dumps(self.result["mapping"]))
+            extra = self._client_mapping()
+            if extra:
+                for k, v in extra["byPlaceholder"].items():
+                    m["byPlaceholder"].setdefault(k, v)
+            return m
+        if key.startswith("client:"):
+            return core.client_load(key[7:])["mapping"]
+        return core.read_key(key)["mapping"]
+
+    def clipboard_check(self) -> dict:
+        """Whether the clipboard holds an AI reply with stand-ins this session or client can fill in."""
+        text = core.read_clipboard()
+        if not text or text == self.copied:
+            return {"count": 0}
+        found = core.stand_ins(text)
+        try:
+            known = [p for p in found if p in self._mapping("session")["byPlaceholder"]]
+        except ValueError:
+            known = []
+        return {"count": len(known)}
+
+    def restore_clipboard(self) -> dict:
+        text = core.read_clipboard()
+        if not core.stand_ins(text):
+            return {"error": "The clipboard has no stand-ins like [PERSON_1] in it. Copy the AI's reply first."}
+        try:
+            out = core.restore(text, self._mapping("session"))
+        except ValueError as e:
+            return {"error": str(e)}
+        out["reply"] = text
+        return out
 
     def open_dialog(self):
         import webview
@@ -85,6 +179,7 @@ class Api:
 
     def copy_safe(self) -> dict:
         text = self.result["safe"] if self.result else ""
+        self._commit(text)
         try:
             return {"ok": core.copy_text(text), "text": text}
         except OSError:
@@ -99,6 +194,7 @@ class Api:
     def save_safe(self) -> dict:
         if not self.result:
             return {"error": "Open a file first."}
+        self._commit(self.copied or self.result["safe"])
         try:
             return core.save(self.name, self.result)
         except OSError as e:
@@ -125,8 +221,8 @@ class Api:
 
     def restore(self, text: str, key_path: str) -> dict:
         try:
-            return core.restore(text, core.read_key(key_path)["mapping"])
-        except (OSError, ValueError) as e:
+            return core.restore(text, self._mapping(key_path))
+        except (OSError, ValueError, KeyError) as e:
             return {"error": f"Couldn't read that key: {e}"}
 
     def set_theme(self, theme: str) -> bool:

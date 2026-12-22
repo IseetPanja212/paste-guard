@@ -14,6 +14,10 @@
   <a data-v="hide" class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></svg>Hide details</a>
   <a data-v="restore"><svg class="ic" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>Put them back</a>
   <a data-v="terms"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Always hide<span class="n" id="n-terms"></span></a>
+  <div class="grp">Client</div>
+  <div id="clients"></div>
+  <a id="add-client"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add a client</a>
+  <form id="client-form" class="cform" hidden><input id="client-name" placeholder="Client name" aria-label="Client name"><button class="btn sm">Add</button></form>
   <div class="grp">Saved keys</div>
   <div id="keys"></div>
   <div class="foot"><b>Nothing leaves this PC</b>Safe copies and keys are saved in Documents\Veil
@@ -22,7 +26,7 @@
 
 <!-- hide -->
 <section class="pane" id="orig" data-view="hide">
-  <div class="ph"><h2>Your file</h2><span id="o-hint">Stays on this computer</span></div>
+  <div class="ph"><h2>Your file</h2><span id="o-hint">Stays on this computer</span><button class="btn sm" id="lift" hidden aria-pressed="false">Lift the frost to edit</button></div>
   <div class="doc" id="odoc">
     <div class="drop" id="drop" tabindex="0">
       <svg class="ic big" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></svg>
@@ -34,6 +38,7 @@
     </div>
     <textarea id="pastebox" hidden placeholder="Paste the text you want to clean up, then press Hide details."></textarea>
     <div class="tx" id="otx" hidden></div>
+    <textarea id="oedit" hidden spellcheck="false" aria-label="Your text"></textarea>
     <div class="frost" id="frost" hidden></div><div class="lens" id="lens" hidden></div>
   </div>
   <div class="copybar"><button class="btn" id="another" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Hide another file</button>
@@ -41,10 +46,11 @@
 </section>
 
 <section class="pane" data-view="hide">
-  <div class="ph"><h2>What the AI will see</h2><span id="s-hint">Hover a stand-in to find it</span></div>
+  <div class="ph"><h2>What the AI will see</h2><button class="btn sm" id="save" disabled>Save safe copy</button></div>
   <div class="doc"><div class="tx" id="stx"><p class="muted-p">The safe copy shows up here.</p></div></div>
+  <div class="ask"><input id="ask" placeholder="Your question for the AI, like: Summarise this call in five bullets" aria-label="Your question for the AI (optional)"></div>
   <div class="copybar"><button class="btn pri" id="copy" disabled><svg class="ic" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></svg>Copy safe text</button>
-    <button class="btn" id="save" disabled>Save safe copy</button></div>
+    <span class="openin">Open in</span><button class="btn" id="to-chatgpt" disabled>ChatGPT</button><button class="btn" id="to-claude" disabled>Claude</button></div>
 </section>
 
 <aside class="list" data-view="hide" id="list">
@@ -56,7 +62,7 @@
 <section class="pane wide" data-view="restore" hidden>
   <div class="ph"><h2>The AI's reply</h2><span>Paste it with the stand-ins still in it</span></div>
   <div class="doc"><textarea id="reply" placeholder="Paste the AI's answer here. Stand-ins like [PERSON_1] turn back into the real details using the key you pick."></textarea></div>
-  <div class="copybar"><label class="keypick">Key<select id="keysel"></select></label><button class="btn" id="keyfile">Open a key file</button><button class="btn pri" id="putback" disabled>Put details back</button></div>
+  <div class="copybar"><button class="btn" id="fromclip">Paste from clipboard</button><label class="keypick">Key<select id="keysel"></select></label><button class="btn" id="keyfile">Open a key file</button><button class="btn pri" id="putback" disabled>Put details back</button></div>
 </section>
 <section class="pane" data-view="restore" hidden>
   <div class="ph"><h2>With the details back</h2><span id="r-hint"></span></div>
@@ -75,6 +81,7 @@
   <ul class="spots"><li>Email addresses</li><li>Phone numbers</li><li>Street addresses</li><li>Payment card numbers</li><li>Social Security numbers</li><li>IP addresses</li><li>API keys and tokens</li></ul>
 </aside>
 </div>
+<div class="backbar" id="backbar" role="status" hidden><span id="back-t"></span><button class="btn pri" id="back-go">Put the details back</button><button class="link" id="back-x">Not now</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
 </body>

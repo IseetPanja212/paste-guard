@@ -106,10 +106,12 @@ def group_of(typ: str) -> str:
     return "Names and your terms"
 
 
-def hide(text: str, terms_text: str, keep: list[str] | None = None) -> dict:
-    """Finds the details, swaps in stand-ins and returns everything the window shows."""
+def hide(text: str, terms_text: str, keep: list[str] | None = None, mapping: dict | None = None) -> dict:
+    """Finds the details, swaps in stand-ins and returns everything the window shows.
+
+    With a client's mapping, details seen before keep the stand-in they had last time."""
     spans = pg.detect(text, pg.parse_terms(terms_text), keep or [])
-    safe, items, mapping = pg.mask(text, spans, None)
+    safe, items, mapping = pg.mask(text, spans, json.loads(json.dumps(mapping)) if mapping else None)
     counts: dict[str, int] = {}
     marks = []
     for s in spans:
@@ -210,3 +212,95 @@ def copy_text(text: str) -> bool:
         return True
     finally:
         u32.CloseClipboard()
+
+
+def read_clipboard() -> str:
+    """Text on the Windows clipboard, or an empty string."""
+    if sys.platform != "win32":
+        return ""
+    import ctypes
+    from ctypes import wintypes
+    k32, u32 = ctypes.windll.kernel32, ctypes.windll.user32
+    k32.GlobalLock.restype = ctypes.c_void_p
+    k32.GlobalLock.argtypes = [wintypes.HGLOBAL]
+    k32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+    u32.GetClipboardData.restype = wintypes.HANDLE
+    if not u32.IsClipboardFormatAvailable(13) or not u32.OpenClipboard(None):
+        return ""
+    try:
+        h = u32.GetClipboardData(13)
+        if not h:
+            return ""
+        p = k32.GlobalLock(h)
+        try:
+            return ctypes.wstring_at(p) if p else ""
+        finally:
+            k32.GlobalUnlock(h)
+    finally:
+        u32.CloseClipboard()
+
+
+def stand_ins(text: str) -> list[str]:
+    """Stand-ins like [PERSON_1] found in a piece of text, in the form keys use."""
+    return sorted({f"[{m.group(1)}_{m.group(2)}]" for m in pg.PH_RE.finditer(text or "")})
+
+
+# ---------- clients: one key per client, so stand-ins stay the same across files and chats
+def clients_dir() -> Path:
+    d = data_dir() / "clients"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def client_slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:60] or "client"
+
+
+def clients() -> list[dict]:
+    out = []
+    for p in sorted(clients_dir().glob("*.json")):
+        try:
+            d = json.loads(p.read_text(encoding="utf-8"))
+            out.append({"id": p.stem, "name": d["name"], "count": len(d["mapping"]["byPlaceholder"])})
+        except (OSError, ValueError, KeyError):
+            continue
+    return sorted(out, key=lambda c: c["name"].lower())
+
+
+def client_load(cid: str) -> dict:
+    return json.loads((clients_dir() / f"{client_slug(cid)}.json").read_text(encoding="utf-8"))
+
+
+def client_add(name: str) -> dict:
+    name = name.strip()[:80]
+    cid = client_slug(name)
+    p = clients_dir() / f"{cid}.json"
+    if not p.exists():
+        p.write_text(json.dumps({"veil": 1, "name": name, "mapping": pg.empty_mapping()}, indent=1, ensure_ascii=False), encoding="utf-8")
+    return {"id": cid, "name": name}
+
+
+def client_remember(cid: str, mapping: dict) -> None:
+    """Adds new stand-ins to the client's key. Existing ones never change."""
+    d = client_load(cid)
+    m = d["mapping"]
+    for k, v in mapping["byValue"].items():
+        m["byValue"].setdefault(k, v)
+    for k, v in mapping["byPlaceholder"].items():
+        m["byPlaceholder"].setdefault(k, v)
+    for k, v in mapping["counters"].items():
+        m["counters"][k] = max(m["counters"].get(k, 0), v)
+    d["saved"] = datetime.now().isoformat(timespec="seconds")
+    tmp = clients_dir() / f"{cid}.json.tmp"
+    tmp.write_text(json.dumps(d, indent=1, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, clients_dir() / f"{cid}.json")
+
+
+def ai_link(site: str, text: str, prefill: bool) -> tuple[str, bool]:
+    """Address that opens a new chat. Short text with a question goes into the box; longer text is pasted by hand."""
+    from urllib.parse import quote
+    base = {"chatgpt": "https://chatgpt.com/", "claude": "https://claude.ai/new"}[site]
+    q = quote(text)
+    if prefill and len(q) <= 6000:
+        return f"{base}?q={q}", True
+    return base, False

@@ -49,3 +49,29 @@ button,input,select,textarea{font:inherit;color:inherit}
  padding:10px 16px;border-radius:12px;background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 12px 30px rgba(0,0,0,.35);max-width:80vw}
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast a{font-weight:600;text-decoration:underline;cursor:pointer;margin-left:10px}
+/* lifting the frost */
+.ph .btn.sm{flex:none}
+.btn.sm{min-height:30px;padding:0 12px;font-size:12.5px}
+.ph{align-items:center;gap:10px}.ph h2{white-space:nowrap}.ph span{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.ph h2+.btn.sm{margin-left:auto}
+.btn[aria-pressed=true]{background:var(--ice);color:var(--iceink);box-shadow:none}
+#oedit{flex:1;resize:none;border:0;outline:0;background:transparent;padding:26px 28px;font:400 16.5px/1.75 Serif;color:var(--ink)}
+#odoc.lifted{box-shadow:0 0 0 2px var(--ice),0 20px 40px -20px rgba(0,0,0,.5)}
+/* asking the AI */
+.ask{padding:12px 0 0}
+.ask input{width:100%;box-sizing:border-box;font:400 14px Public;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+.ask input::placeholder{color:var(--mut)}
+.copybar .link{margin-left:4px}
+.copybar .link:disabled{opacity:.45;cursor:default;text-decoration:none}
+/* clients */
+#clients a .dot{width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--mut);flex:none;margin:0 3px}
+#clients a.on .dot{background:var(--ice);box-shadow:none}
+.cform{display:flex;gap:6px;padding:4px 6px}
+.cform input{flex:1;min-width:0;font:400 13px Public;padding:6px 9px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+.side{overflow:auto}
+/* the reply came back */
+.backbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9;display:flex;gap:14px;align-items:center;padding:8px 10px 8px 18px;border-radius:16px;background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px var(--frostline),0 18px 40px rgba(0,0,0,.4)}
+.openin{font-size:12.5px;color:var(--mut);margin-left:4px;white-space:nowrap}
+[data-view=hide] .copybar{gap:8px}
+[data-view=hide] .copybar .btn{padding:0 13px}
+#copy .ic{display:none}
+.copybar{flex-wrap:nowrap}
