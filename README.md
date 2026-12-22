@@ -23,9 +23,13 @@ People paste real work into AI chat tools every day: client emails, meeting note
 - **Keeps placeholders consistent.** The same value gets the same placeholder for the whole session, so the AI can still follow who is who.
 - **Shows you real values.** Placeholders in the AI's reply are swapped back on your screen. Only the text changes, never the page structure, so the chat site keeps working. The popup also has a box that restores any text you copy out.
 
-## Scrubbing files on Windows
+## Windows app
 
-[Download Veil.exe](https://github.com/IseetPanja212/paste-guard/releases/latest/download/Veil.exe). Drag a .txt, .md or .csv file onto it to get a masked copy and a placeholder map. Later, drag the AI's reply together with that map onto it to get the real values back. Put your always-hide list in `always-hide.txt` next to your file. You don't need to install anything.
+![Veil for Windows: the original file behind frosted glass with a clear lens, the safe copy with stand-ins like PERSON_1, and the list of hidden details](docs/desktop-app.png)
+
+[Download Veil.exe](https://github.com/IseetPanja212/paste-guard/releases/latest/download/Veil.exe) and open it. Drop in a text, Markdown, CSV or Word file, or paste text. Names, emails, phone numbers, addresses, card numbers and keys become stand-ins like PERSON_1. Your original sits behind frosted glass, and you can move over it to peek, or hover a stand-in to see what it replaced. Copy the safe text into your AI, then paste its reply under "Put them back" to get the real details back. Safe copies and their keys are saved in Documents\Veil, and nothing leaves your computer. Add client and project names under "Always hide".
+
+You don't need to install anything.
 
 ## Scrubbing files with Python
 
