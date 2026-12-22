@@ -106,4 +106,4 @@ button,input,select,textarea{font:inherit;color:inherit}
 .coach{border-radius:14px;background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filter:blur(18px) saturate(1.2);box-shadow:0 0 0 1px var(--frostline),inset 0 1px 0 rgba(255,255,255,.12),0 24px 60px -12px rgba(0,0,0,.6)}
 .ticks i{height:8px;width:26px;border-radius:2px;background:var(--line)}.ticks i:nth-child(3n+2){width:38px}.ticks i:nth-child(3n){width:18px}.ticks i.on{background:var(--ice)}
 body:has(.spot) .it[data-k^=ADDRESS] .keep{opacity:1;color:var(--ink);text-decoration:underline}
-@media (max-width:1250px){.app:not(.v-restore):not(.v-terms){grid-template-columns:206px 1fr 1fr 232px}.pane{padding:22px 14px 0}[data-view=hide] .copybar{flex-wrap:wrap}[data-view=hide] .openin{display:none}}
+@media (max-width:1250px){.app:not(.v-restore):not(.v-terms){grid-template-columns:198px 1fr 1fr 266px}.pane{padding:22px 14px 0}[data-view=hide] .copybar{flex-wrap:wrap}[data-view=hide] .openin{display:none}}
