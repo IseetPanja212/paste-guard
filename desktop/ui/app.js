@@ -1,0 +1,166 @@
+// Veil window. Inside the app it talks to Python through window.pywebview.api.
+// In a plain browser it runs a small stand-in so the screens can be previewed and tested.
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const S = { r: null, name: '', keep: [], pref: 'system', system: 'night', view: 'hide', keys: [], key: null };
+
+// ---------- browser stand-in for the Python side
+const mock = (() => {
+  const T = `Kickoff call, Tuesday\n\nCall with Northwind Health about Project Falcon. Dana Whitfield (dana.w@northwindhealth.org, (201) 555-0148) wants the data migration signed off before go-live.\n\nInvoices go to 41 Harbor Street, Jersey City. Northwind Health pays on 30-day terms.`;
+  const items = [['CLIENT_1', 'Northwind Health', 'Names and your terms'], ['PROJECT_1', 'Project Falcon', 'Names and your terms'], ['PERSON_1', 'Dana Whitfield', 'Names and your terms'],
+    ['EMAIL_1', 'dana.w@northwindhealth.org', 'Contact details'], ['PHONE_1', '(201) 555-0148', 'Contact details'], ['ADDRESS_1', '41 Harbor Street', 'Contact details']];
+  function hide(keep) {
+    const use = items.filter((i) => !keep.includes(i[1])); let safe = T; const marks = [];
+    for (const [ph, v] of use) { let at = -1; while ((at = T.indexOf(v, at + 1)) >= 0) marks.push({ start: at, end: at + v.length, ph }); safe = safe.split(v).join(`[${ph}]`); }
+    marks.sort((a, b) => a.start - b.start);
+    return { name: 'kickoff-notes.docx', original: T, safe, marks, total: marks.length, items: use.map(([ph, value, group]) => ({ ph, value, group, label: group, count: marks.filter((m) => m.ph === ph).length })) };
+  }
+  let keep = [], terms = 'Northwind Health = CLIENT\nProject Falcon = PROJECT\nDana Whitfield = PERSON';
+  return {
+    async get_state() { return { theme: 'system', system: 'night', terms, keys: [{ path: 'kickoff-notes.key.json', file: 'kickoff-notes.docx', saved: '2026-12-21T19:40:00', count: 6 }] }; },
+    async open_dialog() { keep = []; return hide(keep); }, async open_path() { keep = []; return hide(keep); }, async open_sample() { keep = []; return hide(keep); },
+    async hide_text(t) { keep = []; return hide(keep); }, async keep_visible(v) { keep.push(v); return hide(keep); }, async hide_again(v) { keep = keep.filter((x) => x !== v); return hide(keep); },
+    async copy_safe() { return { ok: false, text: hide(keep).safe }; }, async save_safe() { return { safe: 'Documents\\Veil\\kickoff-notes.safe.txt', key: 'Documents\\Veil\\kickoff-notes.key.json' }; },
+    async save_terms(t) { terms = t; return { count: t.split('\n').filter(Boolean).length }; },
+    async restore(text) { const map = Object.fromEntries(items.map(([p, v]) => [p, v])); let out = '', marks = [], pos = 0; text.replace(/\[([A-Z][A-Z0-9_]*?_\d+)\]/g, (m, ph, i) => { out += text.slice(pos, i); if (map[ph]) { marks.push({ start: out.length, end: out.length + map[ph].length, ph }); out += map[ph]; } else out += m; pos = i + m.length; }); out += text.slice(pos); return { text: out, marks, count: marks.length, missing: [] }; },
+    async open_key() { return null; }, async copy_text(t) { return false; }, async set_theme() { return true; }, async reveal() { return true; },
+  };
+})();
+const api = () => (window.pywebview && window.pywebview.api) || mock;
+
+function toast(msg, action) {
+  const t = $('toast'); t.innerHTML = esc(msg) + (action ? ` <a id="ta">${esc(action.label)}</a>` : '');
+  if (action) $('ta').onclick = action.run;
+  t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), action ? 6000 : 3500);
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { return api().copy_text(text); }
+}
+
+// ---------- theme and views
+function applyTheme() { document.body.className = S.pref === 'system' ? S.system : S.pref; document.querySelectorAll('.themes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === S.pref))); }
+document.querySelectorAll('.themes button').forEach((b) => (b.onclick = () => { S.pref = b.dataset.t; applyTheme(); api().set_theme(S.pref); }));
+function go(v) {
+  S.view = v; document.querySelector('.app').className = 'app v-' + v;
+  document.querySelectorAll('[data-view]').forEach((el) => (el.hidden = el.dataset.view !== v));
+  document.querySelectorAll('.side a[data-v]').forEach((a) => a.classList.toggle('on', a.dataset.v === v));
+  if (v === 'restore') renderKeys();
+}
+document.querySelectorAll('.side a[data-v]').forEach((a) => (a.onclick = () => go(a.dataset.v)));
+
+// ---------- hiding
+function showEmpty() {
+  S.r = null; $('drop').hidden = false; $('pastebox').hidden = true; $('otx').hidden = $('frost').hidden = $('lens').hidden = true;
+  $('another').hidden = true; $('paste-go').hidden = $('paste-cancel').hidden = true; $('o-note').textContent = ''; $('o-hint').textContent = 'Stays on this computer';
+  $('stx').innerHTML = '<p class="muted-p">The safe copy shows up here.</p>'; $('copy').disabled = $('save').disabled = true;
+  $('l-title').textContent = 'Nothing hidden yet'; $('l-sub').textContent = 'Open a file to see what Veil finds.'; $('items').innerHTML = '';
+}
+async function run(p, sweep = true) {
+  try {
+    const r = await p; if (!r) return;
+    if (r.error) { toast(r.error); return; }
+    show(r, sweep);
+  } catch (e) { toast(`Something went wrong: ${e.message || e}`); }
+}
+function show(r, sweep) {
+  S.r = r; S.name = r.name;
+  $('drop').hidden = true; $('pastebox').hidden = true; $('paste-go').hidden = $('paste-cancel').hidden = true;
+  $('otx').hidden = $('frost').hidden = $('lens').hidden = false; $('another').hidden = false;
+  $('o-hint').textContent = 'Frosted. Move over it to peek.'; $('o-note').textContent = r.name;
+  // original, with each hidden detail marked
+  let h = '', at = 0;
+  for (const m of r.marks) { h += esc(r.original.slice(at, m.start)) + `<mark data-k="${esc(m.ph)}">${esc(r.original.slice(m.start, m.end))}</mark>`; at = m.end; }
+  $('otx').innerHTML = h + esc(r.original.slice(at));
+  // safe copy, with stand-ins as chips
+  $('stx').innerHTML = esc(r.safe).replace(/\[([A-Z][A-Z0-9_]*?_\d+)\]/g, (_, ph) => `<span class="chip" tabindex="0" data-k="${ph}">${ph}</span>`);
+  $('copy').disabled = $('save').disabled = false;
+  const n = r.items.length;
+  $('l-title').textContent = r.total ? `${r.total} detail${r.total === 1 ? '' : 's'} hidden` : 'Nothing to hide';
+  $('l-sub').textContent = r.total ? `${n} stand-in${n === 1 ? '' : 's'}. Hover one to see where it was.` : 'Veil found no names, contact details, numbers or keys. Add names it should catch under Always hide.';
+  const groups = [...new Set(r.items.map((i) => i.group))];
+  $('items').innerHTML = groups.map((g) => { const list = r.items.filter((i) => i.group === g);
+    return `<div class="g"><span>${esc(g)}</span><span>${list.length}</span></div>` + list.map((i) => `<div class="it" tabindex="0" data-k="${esc(i.ph)}"><span class="chip">${esc(i.ph)}</span><span class="r">${esc(i.value)}</span><span class="c">${i.count}×</span><button class="keep" data-v="${esc(i.value)}" title="Leave this one visible">Show</button></div>`).join(''); }).join('') +
+    (S.keep.length ? `<div class="kept">Left visible: ${S.keep.map((v) => `<button data-v="${esc(v)}" title="Hide it again">${esc(v)} ✕</button>`).join('')}</div>` : '');
+  $('items').querySelectorAll('.keep').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); S.keep.push(b.dataset.v); run(api().keep_visible(b.dataset.v), false); }));
+  $('items').querySelectorAll('.kept button').forEach((b) => (b.onclick = () => { S.keep = S.keep.filter((v) => v !== b.dataset.v); run(api().hide_again(b.dataset.v), false); }));
+  wire();
+  const fr = $('frost'); fr.classList.remove('sweep'); if (sweep && !still) { void fr.offsetWidth; fr.classList.add('sweep'); }
+  put(0.62, 0.3, true);
+}
+
+// lens
+const doc = $('odoc');
+function put(x, y, rel) { const r = doc.getBoundingClientRect(); doc.style.setProperty('--x', (rel ? x * r.width : x) + 'px'); doc.style.setProperty('--y', (rel ? y * r.height : y) + 'px'); }
+doc.addEventListener('pointermove', (e) => { if (!S.r) return; const r = doc.getBoundingClientRect(); put(e.clientX - r.left, e.clientY - r.top); });
+function focus(k) {
+  document.querySelectorAll('.lit').forEach((n) => n.classList.remove('lit'));
+  if (!k) return;
+  document.querySelectorAll(`[data-k="${CSS.escape(k)}"]`).forEach((n) => n.classList.add('lit'));
+  const m = $('otx').querySelector(`mark[data-k="${CSS.escape(k)}"]`);
+  if (m) { const tx = $('otx'), tr = tx.getBoundingClientRect(), b0 = m.getBoundingClientRect();
+    if (b0.top < tr.top || b0.bottom > tr.bottom) tx.scrollTop += b0.top - tr.top - tr.height / 2;
+    const r = doc.getBoundingClientRect(), b = m.getBoundingClientRect(); put(b.left - r.left + b.width / 2, b.top - r.top + b.height / 2); }
+}
+function wire() {
+  document.querySelectorAll('#stx .chip, #items .it').forEach((n) => { n.onpointerenter = n.onfocus = () => focus(n.dataset.k); n.onpointerleave = n.onblur = () => focus(null); });
+}
+$('otx').addEventListener('scroll', () => {});
+
+// opening
+$('open').onclick = () => { S.keep = []; run(api().open_dialog()); };
+$('sample').onclick = () => { S.keep = []; run(api().open_sample()); };
+$('another').onclick = showEmpty;
+$('paste').onclick = () => { $('drop').hidden = true; $('pastebox').hidden = false; $('paste-go').hidden = $('paste-cancel').hidden = false; $('pastebox').focus(); };
+$('paste-cancel').onclick = showEmpty;
+$('paste-go').onclick = () => { const t = $('pastebox').value; if (!t.trim()) return; S.keep = []; run(api().hide_text(t)); };
+const drop = $('drop');
+drop.addEventListener('click', (e) => { if (!e.target.closest('button')) $('open').click(); });
+drop.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('open').click(); });
+document.body.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+document.body.addEventListener('dragleave', () => drop.classList.remove('over'));
+document.body.addEventListener('drop', (e) => {
+  e.preventDefault(); drop.classList.remove('over');
+  const f = [...e.dataTransfer.files][0]; if (!f) return;
+  if (/\.key\.json$|\.map\.json$/i.test(f.name)) { go('restore'); useKeyFile(f.pywebviewFullPath); return; }
+  go('hide'); S.keep = []; run(api().open_path(f.pywebviewFullPath || f.name));
+});
+$('copy').onclick = async () => { const r = await api().copy_safe(); const ok = r.ok || await copy(r.text); toast(ok ? 'Safe text copied. Paste it into your AI.' : 'Couldn\'t reach the clipboard. Use Save safe copy instead.'); };
+$('save').onclick = async () => { const r = await api().save_safe(); if (r.error) toast(r.error); else { toast(`Saved the safe copy and its key in Documents\\Veil`, { label: 'Show in folder', run: () => api().reveal(r.safe) }); loadKeys(); } };
+
+// ---------- putting details back
+function renderKeys() {
+  $('keysel').innerHTML = S.keys.length ? S.keys.map((k, i) => `<option value="${i}">${esc(k.file)}${k.saved ? `, ${esc(k.saved.slice(0, 10))}` : ''}</option>`).join('') : '<option value="">No keys saved yet</option>';
+  $('keys').innerHTML = S.keys.slice(0, 6).map((k, i) => `<a data-i="${i}" title="${esc(k.path)}"><svg class="ic" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg><span class="t">${esc(k.file)}</span><span class="n">${k.count}</span></a>`).join('') || '<p class="muted-p" style="padding:4px 10px;font-size:12.5px">Keys you save show up here</p>';
+  $('keys').querySelectorAll('a').forEach((a) => (a.onclick = () => { go('restore'); $('keysel').value = a.dataset.i; check(); }));
+  check();
+}
+async function loadKeys() { const st = await api().get_state(); S.keys = st.keys || []; renderKeys(); }
+function check() { $('putback').disabled = !($('reply').value.trim() && (S.keys.length || S.key)); }
+$('reply').addEventListener('input', check);
+async function useKeyFile(path) { const r = await api().open_key(path || null); if (!r) return; if (r.error) { toast(r.error); return; } S.keys = r.keys; renderKeys(); $('keysel').value = '0'; check(); toast(`Using the key for ${r.keys[0].file}`); }
+$('keyfile').onclick = () => useKeyFile(null);
+$('putback').onclick = async () => {
+  const k = S.keys[+$('keysel').value]; if (!k) return;
+  const r = await api().restore($('reply').value, k.path); if (r.error) { toast(r.error); return; }
+  let h = '', at = 0; for (const m of r.marks) { h += esc(r.text.slice(at, m.start)) + `<span class="back" title="${esc(m.ph)}">${esc(r.text.slice(m.start, m.end))}</span>`; at = m.end; }
+  $('rtx').innerHTML = h + esc(r.text.slice(at)); S.restored = r.text; $('rcopy').disabled = false;
+  $('r-hint').textContent = `${r.count} detail${r.count === 1 ? '' : 's'} put back` + (r.missing.length ? `. ${r.missing.length} stand-in${r.missing.length === 1 ? ' isn\'t' : 's aren\'t'} in this key: ${r.missing.join(', ')}` : '');
+};
+$('rcopy').onclick = async () => toast((await copy(S.restored)) ? 'Copied.' : 'Couldn\'t reach the clipboard.');
+
+// ---------- always hide
+$('tsave').onclick = async () => { const r = await api().save_terms($('terms').value); $('n-terms').textContent = r.count || ''; toast(`Saved. Veil will always hide ${r.count} name${r.count === 1 ? '' : 's'}.`); };
+
+// ---------- start
+async function start() {
+  if (start.done) return; start.done = true;
+  const st = await api().get_state();
+  S.pref = st.theme || 'system'; S.system = st.system === 'light' ? 'day' : 'night'; applyTheme();
+  $('terms').value = st.terms || ''; $('n-terms').textContent = (st.terms || '').split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).length || '';
+  S.keys = st.keys || []; renderKeys(); go('hide'); showEmpty();
+  if (st.start) run(Promise.resolve(st.start));
+  else if (new URLSearchParams(location.search).has('sample')) $('sample').click();
+}
+if (window.pywebview) start(); else { addEventListener('pywebviewready', start); setTimeout(() => { if (!window.pywebview) start(); }, 400); }

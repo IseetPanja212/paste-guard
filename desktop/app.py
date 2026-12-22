@@ -1,0 +1,199 @@
+"""Veil for Windows: hide the names and details in a file before you paste it into an AI.
+
+The window is a WebView2 page (ui/); this file answers its calls. Nothing is sent anywhere.
+"""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import traceback
+from pathlib import Path
+
+import core
+
+UI = core.HERE / "ui" / "index.html"
+
+
+def log(msg: str) -> None:
+    out = os.environ.get("VEIL_LOG")
+    if out:
+        with open(out, "a", encoding="utf-8") as f:
+            f.write(msg + "\n")
+    print(msg)
+
+
+class Api:
+    def __init__(self, start: str | None = None):
+        self.window = None
+        self.start = start
+        self.text = ""
+        self.name = ""
+        self.keep: list[str] = []
+        self.extra_terms = ""
+        self.result = None
+
+    def _hide(self) -> dict:
+        terms = core.load_terms() + "\n" + self.extra_terms
+        self.result = core.hide(self.text, terms, self.keep)
+        out = {k: v for k, v in self.result.items() if k != "mapping"}  # the real values stay in Python until saved
+        out["name"] = self.name
+        return out
+
+    def _open(self, path: str) -> dict:
+        p = Path(path)
+        try:
+            self.text = core.read_any(p)
+        except FileNotFoundError:
+            return {"error": f"Couldn't find {p.name}."}
+        except PermissionError:
+            return {"error": f"Windows wouldn't let Veil read {p.name}. Close it in other programs and try again."}
+        except (ValueError, OSError) as e:
+            return {"error": str(e) if isinstance(e, ValueError) else f"Couldn't read {p.name}: {e}"}
+        self.name, self.keep, self.extra_terms = p.name, [], ""
+        return self._hide()
+
+    def get_state(self) -> dict:
+        s = core.settings()
+        return {"theme": s.get("theme", "system"), "system": core.system_theme(), "terms": core.load_terms(),
+                "keys": core.keys_list(), "start": self._open(self.start) if self.start else None}
+
+    def open_dialog(self):
+        import webview
+        files = self.window.create_file_dialog(webview.OPEN_DIALOG, file_types=(
+            "Text and Word files (*.txt;*.md;*.csv;*.docx;*.json;*.log)", "All files (*.*)"))
+        return self._open(files[0]) if files else None
+
+    def open_path(self, path: str) -> dict:
+        return self._open(path)
+
+    def open_sample(self) -> dict:
+        self.text, self.name, self.keep, self.extra_terms = core.SAMPLE_TEXT, "kickoff-notes (sample).txt", [], core.SAMPLE_TERMS
+        return self._hide()
+
+    def hide_text(self, text: str) -> dict:
+        self.text, self.name, self.keep, self.extra_terms = text, "pasted text.txt", [], ""
+        return self._hide()
+
+    def keep_visible(self, value: str) -> dict:
+        self.keep.append(value)
+        return self._hide()
+
+    def hide_again(self, value: str) -> dict:
+        self.keep = [v for v in self.keep if v != value]
+        return self._hide()
+
+    def copy_safe(self) -> dict:
+        text = self.result["safe"] if self.result else ""
+        try:
+            return {"ok": core.copy_text(text), "text": text}
+        except OSError:
+            return {"ok": False, "text": text}
+
+    def copy_text(self, text: str) -> bool:
+        try:
+            return core.copy_text(text)
+        except OSError:
+            return False
+
+    def save_safe(self) -> dict:
+        if not self.result:
+            return {"error": "Open a file first."}
+        try:
+            return core.save(self.name, self.result)
+        except OSError as e:
+            return {"error": f"Couldn't save to Documents\\Veil: {e}"}
+
+    def save_terms(self, text: str) -> dict:
+        n = core.save_terms(text)
+        return {"count": n}
+
+    def open_key(self, path: str | None = None):
+        if not path:
+            import webview
+            files = self.window.create_file_dialog(webview.OPEN_DIALOG, directory=str(core.out_dir()), file_types=("Veil key (*.key.json;*.map.json)", "All files (*.*)"))
+            if not files:
+                return None
+            path = files[0]
+        try:
+            k = core.read_key(path)
+        except (OSError, ValueError) as e:
+            return {"error": f"Couldn't use that key: {e}"}
+        keys = [x for x in core.keys_list() if x["path"] != str(path)]
+        keys.insert(0, {"path": str(path), "file": k["file"], "saved": k["saved"], "count": len(k["mapping"]["byPlaceholder"])})
+        return {"keys": keys}
+
+    def restore(self, text: str, key_path: str) -> dict:
+        try:
+            return core.restore(text, core.read_key(key_path)["mapping"])
+        except (OSError, ValueError) as e:
+            return {"error": f"Couldn't read that key: {e}"}
+
+    def set_theme(self, theme: str) -> bool:
+        s = core.settings()
+        s["theme"] = theme
+        core.save_settings(s)
+        return True
+
+    def reveal(self, path: str) -> bool:
+        if sys.platform == "win32":
+            subprocess.Popen(["explorer", "/select,", os.path.normpath(path)])
+        return True
+
+
+def self_test() -> int:
+    api = Api()
+    r = api.open_sample()
+    saved = api.save_safe()
+    back = api.restore("Summary for [CLIENT_1] and [PERSON_1].", saved.get("key", ""))
+    ok = r["total"] == 10 and "Northwind" not in r["safe"] and back.get("text") == "Summary for Northwind Health and Dana Whitfield."
+    log(f"Veil self-test: hidden={r['total']} restored={back.get('count')} saved={saved.get('safe') or saved.get('error')}")
+    return 0 if ok else 1
+
+
+def smoke_test() -> int:
+    import threading
+    import time
+    import webview
+    result = {"code": 1}
+    api = Api()
+
+    def run(window):
+        try:
+            window.events.loaded.wait(30)
+            time.sleep(1.5)
+            window.evaluate_js("document.getElementById('sample').click()")
+            for _ in range(40):
+                time.sleep(0.5)
+                n = window.evaluate_js("[document.querySelectorAll('#otx mark').length, document.querySelectorAll('#stx .chip').length]")
+                if n and n[0] == 10 and n[1] == 10:
+                    result["code"] = 0
+                    break
+            log(f"smoke: marks and chips={n}")
+        except Exception as e:  # noqa: BLE001
+            log(f"smoke: {e}")
+        finally:
+            window.destroy()
+
+    api.window = webview.create_window("Veil", url=str(UI), js_api=api, width=1360, height=860)
+    threading.Timer(90, lambda: os._exit(3)).start()
+    webview.start(run, api.window, gui="edgechromium" if sys.platform == "win32" else None)
+    return result["code"]
+
+
+def main() -> int:
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if "--self-test" in sys.argv:
+        return self_test()
+    if "--smoke-test" in sys.argv:
+        return smoke_test()
+    import webview
+    api = Api(args[0] if args else None)
+    bg = "#0d1015" if core.system_theme() == "dark" else "#dfe4ea"
+    api.window = webview.create_window("Veil", url=str(UI), js_api=api, width=1380, height=860, min_size=(1080, 640), background_color=bg)
+    webview.start(gui="edgechromium" if sys.platform == "win32" else None, debug=bool(os.environ.get("VEIL_DEBUG")))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -2,13 +2,14 @@ name: Windows app
 on:
   push:
     branches: [main]
-    paths: ["python/**", ".github/workflows/windows-app.yml"]
+    paths: ["python/**", "desktop/**", ".github/workflows/windows-app.yml"]
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,34 +18,47 @@ jobs:
       - name: Tests on Windows
         working-directory: python
         run: python -m unittest discover -s tests -v
-      - name: Build
-        working-directory: python
+      - name: Desktop tests on Windows
+        working-directory: desktop
+        run: python -m unittest discover -s tests -v
+      - name: Build the app
+        working-directory: desktop
         run: |
-          pip install pyinstaller
-          pyinstaller --onefile --console --name "Veil" app.py
-      - name: Try it on Windows
-        working-directory: python
+          pip install pyinstaller pywebview
+          pyinstaller --noconfirm --onefile --windowed --name "Veil" --icon assets\icon.ico `
+            --paths ..\python --add-data "ui;ui" app.py
+      - name: Check the engine with the sample
+        working-directory: desktop
         env:
-          NO_PAUSE: "1"
-          NO_OPEN: "1"
+          VEIL_LOG: ${{ runner.temp }}\self-test.txt
+          APPDATA: ${{ runner.temp }}\appdata
+          VEIL_OUT: ${{ runner.temp }}\out
         run: |
-          Set-Content always-hide.txt "Acme Health = CLIENT"
-          Set-Content notes.txt "Acme Health: email ops@acmehealth.com"
-          & ".\dist\Veil.exe" notes.txt
-          $masked = Get-Content notes.masked.txt -Raw
-          Write-Output $masked
-          if ($masked -notmatch "\[CLIENT_1\]: email \[EMAIL_1\]") { exit 1 }
-          exit 0
+          $p = Start-Process -FilePath ".\dist\Veil.exe" -ArgumentList "--self-test" -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(120000)) { Write-Host "Self-test timed out"; Stop-Process -Id $p.Id -Force; exit 1 }
+          Get-Content $env:VEIL_LOG
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - name: Open the real window and load the sample
+        working-directory: desktop
+        env:
+          VEIL_LOG: ${{ runner.temp }}\smoke-test.txt
+          APPDATA: ${{ runner.temp }}\appdata2
+        run: |
+          $p = Start-Process -FilePath ".\dist\Veil.exe" -ArgumentList "--smoke-test" -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(150000)) { Write-Host "Window test timed out"; Stop-Process -Id $p.Id -Force; exit 1 }
+          Start-Sleep -Seconds 2
+          if (Test-Path $env:VEIL_LOG) { Get-Content $env:VEIL_LOG }
+          if ($p.ExitCode -ne 0) { Write-Host "Window test exit code $($p.ExitCode)"; exit 1 }
       - name: Publish the download
         uses: softprops/action-gh-release@v2
         with:
           tag_name: windows-app
           name: Windows app
           body: |
-            **Veil file scrubber for Windows.** No install and no Python needed.
-            Drag a .txt, .md or .csv file onto `Veil.exe` to get a masked copy with placeholders, plus a `.map.json` file that holds the real values. Keep that file private.
-            To put the real values back into an AI's reply, save the reply as a text file and drag it onto the app together with the `.map.json`.
-            Put your always-hide list in `always-hide.txt` next to your file, one entry per line, like `Acme Health = CLIENT`.
+            **Veil for Windows.** No install and no Python needed.
+            Open `Veil.exe` and drop in a text, Markdown, CSV or Word file, or paste text. Names, emails, phone numbers, addresses, card numbers and keys become stand-ins like PERSON_1. Copy the safe text into your AI, then paste its reply under "Put them back" to get the real details back. Safe copies and keys are saved in Documents\Veil and never leave your computer.
             Windows may warn about an unrecognized app the first time. Click "More info", then "Run anyway". The app is built from this repository's code by GitHub Actions.
-          files: python/dist/Veil.exe
+          files: desktop/dist/Veil.exe
           make_latest: true

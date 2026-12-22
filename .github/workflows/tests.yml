@@ -22,3 +22,6 @@ jobs:
         run: |
           mkdir -p /tmp/zipcheck && unzip -q paste-guard-extension.zip -d /tmp/zipcheck
           diff -r extension /tmp/zipcheck/extension || (echo "Run npm run zip and commit the result" && exit 1)
+      - name: Desktop app tests
+        working-directory: desktop
+        run: python -m unittest discover -s tests -v
