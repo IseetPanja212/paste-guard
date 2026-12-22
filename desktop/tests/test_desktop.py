@@ -71,8 +71,12 @@ if __name__ == "__main__":
 
 
 class NextSteps(unittest.TestCase):
+    def setUp(self):
+        app.Api().set_client("")  # each test starts with no client picked
+
     def test_client_keeps_the_same_stand_ins_across_files(self):
         api = app.Api()
+        self.addCleanup(api.set_client, "")
         api.add_client("Northwind Health")
         a = api.hide_text("Email dana.w@northwindhealth.org or bob@example.com about it.")
         self.assertIn("[EMAIL_2]", api.result["safe"])

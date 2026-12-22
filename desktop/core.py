@@ -196,9 +196,13 @@ def copy_text(text: str) -> bool:
     from ctypes import wintypes
     k32, u32 = ctypes.windll.kernel32, ctypes.windll.user32
     k32.GlobalAlloc.restype = wintypes.HGLOBAL
+    k32.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
     k32.GlobalLock.restype = ctypes.c_void_p
     k32.GlobalLock.argtypes = [wintypes.HGLOBAL]
+    k32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+    u32.SetClipboardData.restype = wintypes.HANDLE
     u32.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
+    u32.OpenClipboard.argtypes = [wintypes.HWND]
     data = text.encode("utf-16-le") + b"\0\0"
     if not u32.OpenClipboard(None):
         return False
@@ -225,6 +229,7 @@ def read_clipboard() -> str:
     k32.GlobalLock.argtypes = [wintypes.HGLOBAL]
     k32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
     u32.GetClipboardData.restype = wintypes.HANDLE
+    u32.OpenClipboard.argtypes = [wintypes.HWND]
     if not u32.IsClipboardFormatAvailable(13) or not u32.OpenClipboard(None):
         return ""
     try:
