@@ -98,7 +98,6 @@ Plain JavaScript, Manifest V3, no dependencies and no build step.
 npm test                                                # detection engine unit tests
 cd python && python -m unittest discover -s tests       # Python version, including parity with the extension
 python3 tests/e2e_extension.py                          # loads the real extension in Chrome
-python3 tests/e2e_site.py                               # demo page
 ```
 
 The unit and Python tests run on every push through GitHub Actions.
