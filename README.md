@@ -87,7 +87,8 @@ A parity test runs the extension's JavaScript engine and the Python version on t
 | `extension/content.js` | Catches the paste, shows the review panel in a Shadow DOM so the chat site's styles can't break it, inserts the masked text through the editor's own input handling, and, if you switch it on, shows real values in replies |
 | `extension/background.js` | Default settings, and the only part that talks to your local model. The chat sites' own security rules block localhost from content scripts. |
 | `extension/popup.*` | Settings, the list of what's been hidden, and the restore box |
-| `index.html`, `js/demo.js` | The live demo page |
+| `index.html` | The website |
+| `try.html`, `web/` | The app in a browser tab. `try.html` is made from the app's own page by `tools/make-try.mjs`; `web/engine.js` gives the same answers as the Python side |
 
 Plain JavaScript, Manifest V3, no dependencies and no build step.
 

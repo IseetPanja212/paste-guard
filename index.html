@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Veil: hide client details before you paste into ChatGPT</title>
 <meta name="description" content="A free Chrome extension that hides names, emails, client details and API keys before you paste into ChatGPT, Claude or Gemini, then shows you the real values in the reply.">
 <meta property="og:title" content="Veil">
@@ -18,8 +18,7 @@
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/hero.css">
-<script src="extension/lib/detect.js"></script>
-<script type="module" src="js/demo.js"></script>
+<link rel="stylesheet" href="web/shell.css">
 <script defer src="js/opening.js"></script>
 <script defer src="js/hero.js"></script>
 </head>
@@ -37,43 +36,15 @@
   <button id="open-again" class="open-again">Replay</button>
 </header>
 
-<main class="wrap">
-  <section id="try" class="demo">
-    <h2>Try it here</h2>
-    <p class="sub">This runs the same detection code as the extension, right in this page. Change the text and watch what the AI would get.</p>
-    <div class="cols">
-      <div class="card">
-        <label for="input">What you paste</label>
-        <textarea id="input" rows="9" spellcheck="false"></textarea>
-        <label for="terms">Your always-hide list <span class="hint">one per line, add = LABEL to name it</span></label>
-        <textarea id="terms" rows="3" spellcheck="false"></textarea>
-        <details id="model-box">
-          <summary>Also find names with your local model (LM Studio or Ollama)</summary>
-          <p class="hint">Pattern rules can't tell a name from any other word. A model running on your own computer can. Nothing leaves your machine.</p>
-          <div class="row">
-            <select id="preset" aria-label="App"><option value="http://localhost:1234/v1">LM Studio</option><option value="http://localhost:11434/v1">Ollama</option></select>
-            <select id="model" aria-label="Model" disabled><option>Connect first</option></select>
-            <button id="connect" class="btn small ghost">Connect</button>
-            <button id="find" class="btn small" disabled>Find names</button>
-          </div>
-          <p id="model-msg" class="hint" aria-live="polite"></p>
-        </details>
-      </div>
-      <div class="card">
-        <span class="label">What the AI sees</span>
-        <div id="masked" class="out" aria-live="polite"></div>
-        <span class="label">Hidden <span id="n" class="count">0</span></span>
-        <ul id="items" class="items"></ul>
-      </div>
-    </div>
-    <div class="card reply">
-      <span class="label">The AI replies with placeholders, and Veil shows you the real values</span>
-      <div class="cols tight">
-        <div><span class="mini">The reply as written</span><div id="reply-raw" class="out small"></div></div>
-        <div><span class="mini">What you see on the page</span><div id="reply-real" class="out small real"></div></div>
-      </div>
+<main>
+  <section class="stage" id="try" aria-label="Veil, running in your browser">
+    <div class="win">
+      <div class="win-bar"><span>This is the app, running in your browser on sample notes. Open your own file or paste some text. Nothing is uploaded.</span><a href="try.html">Open full screen</a></div>
+      <iframe src="try.html" title="Veil, running in your browser" loading="lazy" allow="clipboard-write; clipboard-read"></iframe>
+      <a class="win-shot" href="try.html"><img src="docs/try-phone.png" alt="Veil showing sample notes with the names hidden" width="390" height="560" loading="lazy"><span>Open Veil</span></a>
     </div>
   </section>
+  <div class="wrap">
 
   <section class="how">
     <h2>How it works</h2>
@@ -109,6 +80,7 @@
       </ul>
     </div>
   </section>
+  </div>
 </main>
 <footer class="wrap foot">Built by <a href="https://www.linkedin.com/in/iseetpanja/">Iseet Panja</a>. Free and open source on <a href="https://github.com/IseetPanja212/veil">GitHub</a>. <a href="privacy.html">Privacy</a>
 </footer>

@@ -1,0 +1,18 @@
+/* Only what a browser tab needs on top of the app's own styles */
+.webbar{display:none}
+.alone .webbar{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 22px;font:600 13.5px Public;border-bottom:1px solid var(--line)}
+.alone .webbar a{color:inherit;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:3px}
+.alone .app{height:calc(100vh - 45px)}
+@media(max-width:1100px){
+ body{width:100%!important;min-width:0!important;height:auto!important;min-height:100vh;overflow:auto!important}
+ .app,.alone .app{display:block!important;height:auto;padding-bottom:24px}
+ .side{padding:14px 16px 10px;border:0;flex-flow:row wrap;gap:6px}.brand{width:100%;padding:0 0 8px}
+ .side > .grp,.side #clients,.side #keys,.side #add-client,.side #client-form,.side .foot{display:none}
+ .side > a[data-v]{flex:1;justify-content:center;gap:6px;padding:0 6px;min-height:46px;font-size:13.5px}.side > a[data-v] .ic,.side > a[data-v] .n{display:none}
+ .pane,.pane.wide{padding:14px 16px 0;border:0!important}.doc{min-height:340px;flex:none;display:flex;flex-direction:column}
+ .doc .tx{max-height:460px;padding:20px 20px;font-size:16px}.doc textarea{min-height:340px;flex:1}
+ .ph{flex-wrap:wrap;gap:6px 12px}.btn{min-height:44px}.btn.sm{min-height:44px}
+ .copybar{flex-wrap:wrap}.copybar small{margin:0}.ask input{min-height:46px;font-size:16px}
+ .list{border:0;padding:18px 16px;overflow:visible}.it{min-height:44px}.it .keep{opacity:1!important}
+ .keypick{width:100%}.keypick select{flex:1;min-height:44px}
+}

@@ -12,3 +12,4 @@
 .open-again{position:absolute;right:24px;bottom:16px;min-height:44px;padding:0 10px;background:none;border:0;color:var(--os);font:600 14px Pub,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 @media(max-width:820px){.open-in{grid-template-columns:minmax(0,1fr);padding:28px 20px 56px}.open p{font-size:17px}#opening{margin:0 -8px}}
 .open{background:radial-gradient(circle at 70% 45%,#1d2735,#0d1015 65%);color:#e9edf3;--of:Fam;--os:#b8c1cd;--ol:rgba(255,255,255,.3);--ob:#bcd3ff;--ot:#0c1a33}
+:root{--wb:#0d1015;--wl:rgba(20,26,34,.18);--wi:#d5dce5;--wg:#bcd3ff;--wt:#0c1a33}

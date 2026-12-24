@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veil, running in your browser</title>
+<meta name="description" content="The Veil app in a browser tab. Names, emails, phone numbers and keys become stand-ins before you paste anything into an AI. Nothing is uploaded.">
+<link rel="canonical" href="https://iseetpanja212.github.io/veil/try.html">
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="desktop/ui/style.css">
+<link rel="stylesheet" href="desktop/ui/app.css">
+<link rel="stylesheet" href="web/web.css">
+</head>
+<body class="night">
+<div class="webbar"><a href="./">About Veil</a><a href="https://apps.microsoft.com/detail/9NB2X6P76F3V">Get the Windows app</a></div>
+<div class="app">
+<nav class="side">
+  <div class="brand"><span></span>Veil</div>
+  <a data-v="hide" class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></svg>Hide details</a>
+  <a data-v="restore"><svg class="ic" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>Put them back</a>
+  <a data-v="terms"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Always hide<span class="n" id="n-terms"></span></a>
+  <div class="grp">Client</div>
+  <div id="clients"></div>
+  <a id="add-client"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add a client</a>
+  <form id="client-form" class="cform" hidden><input id="client-name" placeholder="Client name" aria-label="Client name"><button class="btn sm">Add</button></form>
+  <div class="grp">Saved keys</div>
+  <div id="keys"></div>
+  <div class="foot"><button class="link" id="tour">Take the one-minute tour</button><button class="link" id="replay">Replay the intro</button><b>Nothing leaves this tab</b>Your files, clients and keys are gone when you close it
+    <div class="themes" role="group" aria-label="Look"><button data-t="system">Auto</button><button data-t="night">Night</button><button data-t="day">Day</button></div></div>
+</nav>
+
+<!-- hide -->
+<section class="pane" id="orig" data-view="hide">
+  <div class="ph"><h2>Your file</h2><span id="o-hint">Stays on this computer</span><button class="btn sm" id="lift" hidden aria-pressed="false">Lift the frost to edit</button></div>
+  <div class="doc" id="odoc">
+    <div class="drop" id="drop" tabindex="0">
+      <svg class="ic big" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/></svg>
+      <h3>Drop a file to hide its details</h3>
+      <p>Names, emails, phone numbers, addresses, card numbers and keys become stand-ins like PERSON_1 before you paste anything into an AI.</p>
+      <div class="row"><button class="btn pri" id="open">Open a file</button><button class="btn" id="paste">Paste text</button></div>
+      <button class="link" id="sample">Try it on a sample</button>
+      <small>Text, Markdown, CSV, Word and Excel files.</small>
+    </div>
+    <textarea id="pastebox" hidden placeholder="Paste the text you want to clean up, then press Hide details."></textarea>
+    <div class="tx" id="otx" hidden></div>
+    <textarea id="oedit" hidden spellcheck="false" aria-label="Your text"></textarea>
+    <div class="frost" id="frost" hidden></div><div class="lens" id="lens" hidden></div>
+  </div>
+  <div class="copybar"><button class="btn" id="another" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Hide another file</button>
+    <button class="btn pri" id="paste-go" hidden>Hide details</button><button class="btn" id="paste-cancel" hidden>Cancel</button><small id="o-note"></small></div>
+</section>
+
+<section class="pane" data-view="hide">
+  <div class="ph"><h2>What the AI will see</h2><button class="btn sm" id="save" disabled>Save safe copy</button></div>
+  <div class="doc"><div class="tx" id="stx"><p class="muted-p">The safe copy shows up here.</p></div></div>
+  <div class="ask"><input id="ask" placeholder="Your question for the AI, like: Summarise this call in five bullets" aria-label="Your question for the AI (optional)"></div>
+  <div class="copybar"><button class="btn pri" id="copy" disabled><svg class="ic" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></svg>Copy safe text</button>
+    <span class="openin">Open in</span><button class="btn" id="to-chatgpt" disabled>ChatGPT</button><button class="btn" id="to-claude" disabled>Claude</button></div>
+</section>
+
+<aside class="list" data-view="hide" id="list">
+  <h2 id="l-title">Nothing hidden yet</h2><p id="l-sub">Open a file to see what Veil finds.</p>
+  <div id="maybe" class="maybe" hidden></div>
+  <div id="items"></div>
+</aside>
+
+<!-- put back -->
+<section class="pane wide" data-view="restore" hidden>
+  <div class="ph"><h2>The AI's reply</h2><span>Paste it with the stand-ins still in it</span></div>
+  <div class="doc"><textarea id="reply" placeholder="Paste the AI's answer here. Stand-ins like [PERSON_1] turn back into the real details using the key you pick."></textarea></div>
+  <div class="copybar wrap"><button class="btn" id="fromclip">Paste from clipboard</button><label class="keypick">Key<select id="keysel"></select></label><button class="btn" id="keyfile">Open a key file</button><button class="btn pri" id="putback" disabled>Put details back</button></div>
+</section>
+<section class="pane" data-view="restore" hidden>
+  <div class="ph"><h2>With the details back</h2><span id="r-hint"></span></div>
+  <div class="doc"><div class="tx" id="rtx"><p class="muted-p">The finished text shows up here, with the real details marked.</p></div></div>
+  <div class="copybar"><button class="btn pri" id="rcopy" disabled>Copy text</button></div>
+</section>
+
+<!-- always hide -->
+<section class="pane wide" data-view="terms" hidden>
+  <div class="ph"><h2>Always hide</h2><span>Projects, code names and anything else that's yours</span></div>
+  <div class="doc"><textarea id="terms" spellcheck="false" placeholder="Northwind Health = CLIENT&#10;Project Falcon = PROJECT&#10;Dana Whitfield = PERSON"></textarea></div>
+  <div class="copybar"><button class="btn pri" id="tsave">Save list</button><small>One per line. Add = LABEL to choose the stand-in, like Acme = CLIENT. Without a label it becomes TERM.</small></div>
+</section>
+<aside class="list" data-view="terms" hidden>
+  <h2>Also spotted by itself</h2><p>Veil finds these without being told:</p>
+  <ul class="spots"><li>People's names, and later mentions by first or last name</li><li>Companies with endings like Inc, LLC or Group</li><li>Email addresses</li><li>Phone numbers</li><li>Street addresses</li><li>Payment card numbers</li><li>Social Security numbers and dates of birth</li><li>Bank, account, policy and passport numbers</li><li>IP addresses</li><li>Passwords, PINs, API keys and tokens</li></ul><p>It works from name lists, with no AI and no internet, so it can miss an unusual name. Read the safe copy before you paste it.</p>
+</aside>
+</div>
+<div class="backbar" id="backbar" role="status" hidden><span id="back-t"></span><button class="btn pri" id="back-go">Put the details back</button><button class="link" id="back-x">Not now</button></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="web/api.js"></script>
+<script defer src="desktop/ui/app.js"></script>
+<script defer src="desktop/ui/opening.js"></script>
+<script defer src="desktop/ui/intro.js"></script>
+<script defer src="desktop/ui/coach.js"></script>
+<script defer src="desktop/ui/tour.js"></script>
+</body>
+</html>
